@@ -18,6 +18,11 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env.pairing")
+
+PAIRING_SECRET_KEY = os.getenv("PAIRING_SECRET_KEY", "")
+PAIRING_LAN_HOST = os.getenv("PAIRING_LAN_HOST", "")
+CSRF_FAILURE_VIEW = "pairing.views.csrf_failure"
 
 
 # Quick-start development settings - unsuitable for production

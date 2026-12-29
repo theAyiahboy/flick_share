@@ -1,14 +1,85 @@
 # Security and privacy
 
+## Phase 3 remediation
+
+**29 December 2026 · Local remediation verified. Ready for controlled private LAN testing.** All values in the working copy of `.env.example` are blank. The private Django signing key was regenerated from 64 random bytes. A fresh Django process loaded the new key with no fallbacks. The independent pairing key was preserved. Both private files remain ignored and untracked. Restart existing Django processes after changing configuration. Signed artifacts from the old key can no longer be verified. Expect to sign in again. No database records need to be deleted.
+
+The operator confirmed PostgreSQL password rotation. Fresh password-authenticated connections to both local databases now use a value that differs from the historical example. The login has no `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `REPLICATION`, `BYPASSRLS` or role memberships. It retains access to all 13 public tables and 9 sequences in each database. Django successfully created and altered an empty probe table in a transaction in the isolated test database. Rollback removed the probe. The development database was only inspected. All 54 existing tests and four additional offline checks passed. The physical device trial remains pending.
+
+The steps below are a reference for future rotations. **No further rotation is needed for this checkout.** Recheck access and reuse elsewhere. The historical copy still exists.
+
+### Administrator steps on Windows
+
+Stop local Django servers and close application database connections first. Use a private PowerShell window on the verified PostgreSQL 18 host. Leave database ownership, authentication rules, data, CSRF and Windows Firewall intact.
+
+**Guided option.** Run the following from the project root. For a dry run append `-WhatIf`. The script checks the installed tools and database owners, calls psql to apply the role restrictions and prompt for the new password, then launches the local helper. Use the existing **postgres administrator** password once, then enter the same **new flick_share_user** password three times at separate hidden prompts. Choose a fresh password in a password manager. Stop on errors.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Update-LocalDatabaseRole.ps1
+```
+
+**Manual alternative.** Follow these steps only if you did not already complete the guided procedure.
+
+```powershell
+Set-Location 'C:\Users\Vanni\Desktop\Projects\flick_share'
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -X -W -h 127.0.0.1 -p 5432 -U postgres -d postgres
+```
+
+The first hidden prompt takes the current **postgres administrator password**. At the psql prompt, run each line separately. Stop on any error.
+
+```sql
+ALTER ROLE flick_share_user NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS LOGIN;
+SET password_encryption = 'scram-sha-256';
+\password flick_share_user
+\q
+```
+
+At `\password` enter a **new flick_share_user password** twice. Generate a unique password in a password manager. A random 32-character or longer alphanumeric value avoids dotenv quoting issues. The [psql password command](https://www.postgresql.org/docs/18/app-psql.html) sends a verifier to PostgreSQL. Never put passwords in SQL, shell arguments, chat or screenshots. The encryption setting applies to this administrator session. The [role attributes](https://www.postgresql.org/docs/18/role-attributes.html) apply across this PostgreSQL cluster. Review any unexpected connections with the administrator. Rotation alone does not terminate existing sessions.
+
+After `\q` run the following in PowerShell. Use the **same new flick_share_user password** at its hidden prompt.
+
+```powershell
+.\.venv\Scripts\python.exe -B .\scripts\sync_db_password.py
+```
+
+The helper requires an interactive terminal and an ignored local file. It checks password authentication, database, login and reduced role attributes through a read-only connection. It replaces only `DB_PASSWORD` in `.env` after verification. If sync fails, check the role flags and credentials locally, then rerun the helper. Never restore the exposed password. Confirm success without disclosing values. Complete the [verification sequence](TESTING_STRATEGY.md#remediation-checks) before LAN use.
+
+### Development and test privileges
+
+The local role owns `flick_share_db`, `test_flick_share_db` and their existing public tables and sequences. Both public schemas belong to `pg_database_owner`. These rights support schema migrations without cluster administration. No blanket grants or ownership transfers are required. This remains a local development owner with DDL access. Use a separate migration owner and narrower table and sequence permissions in production.
+
+Use `manage.py test --keepdb --noinput` with the existing `test_flick_share_db`. Django checks for this database before attempting creation. Test data can still be reset. Stop if isolation is uncertain. Only if that database is missing in a new checkout can a separate administrator provision it once with `CREATE DATABASE test_flick_share_db OWNER flick_share_user;`. Never recreate an existing database or grant `CREATEDB` to the app for tests. Keep the development database as `DB_NAME`. Avoid parallel test clones with this arrangement.
+
+### Historical exposure
+
+Both known values occurred in historical `.env.example` blobs in all three locally reachable commits, `14ae569`, `dcc5697` and `e463433`, including the local `origin/main` reference. Neither private dotenv path appeared in reachable history. The scan compared known values in memory. It cannot assess unknown secrets, remote access, other clones, forks, backups or logs.
+
+Keep raw Git patches private. Even the deleted lines of the template diff contain the old values. Review filenames and counts only. After revocation, publish the sanitized template through a separately approved commit. Check for reuse, rotate other affected environments and review access logs, database activity and secret alerts. Assess whether history cleanup is required with the repository owner, including cached views, clones and forks. [GitHub guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) prioritizes revocation. No rewrite, force push or remote change was made.
+
+### Local and production diagnostics
+
+The normal system check and [Django deployment checks](https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/) have different purposes. The six findings below block production use of the development settings. No checks have been silenced.
+
+| Finding | Development behavior | Before production |
+| --- | --- | --- |
+| `mail.E001` | Console mail prints messages locally. Pairing sends no mail. | Configure and verify an actual mail backend with private credentials. |
+| `security.W004` | HSTS is off for local HTTP. | Verify TLS coverage before staging an HSTS lifetime. Review subdomains and preload separately. |
+| `security.W008` | HTTP is reachable locally. | Enforce HTTPS. Verify proxy handling without trusting arbitrary forwarded headers. |
+| `security.W012` | Session cookies can work on local HTTP. | Require Secure session cookies over HTTPS. |
+| `security.W016` | CSRF cookies can work on local HTTP. Middleware remains active. | Require Secure CSRF cookies and keep origin checks. |
+| `security.W018` | Debug is enabled for loopback development. | Disable debug before network use. Verify generic error pages and redacted logs. |
+
+For the phone trial, follow the [restricted private LAN procedure](TESTING_STRATEGY.md#trusted-lan-procedure). The optional Windows launcher requires explicit consent to trust the whole selected home subnet. It requests elevation only for a temporary Private-profile firewall rule and profile changes. The laptop server runs unelevated and excludes the admin route. Switching a profile to Private can activate other existing Private rules. Check cleanup after interruption. Prefer a single-phone rule on shared networks. HTTP provides no transport confidentiality. Use synthetic data and avoid admin login. Public deployment and provider configuration remain outside Phase 3.
+
 ## Phase 0 finding
 
-**Open · credential exposure · 29 December 2026.** The tracked `.env.example` at `14ae569` contains nonempty `SECRET_KEY` and `DB_PASSWORD` entries matching both the private file and effective Django settings. At onboarding the local `origin/main` reference pointed to that commit. `.env` itself is ignored and untracked. A targeted scan covered the one locally reachable commit and both local npm manifests. It cannot establish remote visibility, access, reuse, absence of other secrets or misuse.
+**Historical baseline · 29 December 2026.** At onboarding, the tracked `.env.example` at `14ae569` contained nonempty `SECRET_KEY` and `DB_PASSWORD` entries matching the private file and effective Django settings. The local `origin/main` reference then pointed to that commit. `.env` itself was ignored and untracked. See [current remediation](#phase-3-remediation).
 
-The owner acknowledged this risk and approved Phase 0 closure on 29 December 2026. Remediation remains open. Treat both credentials as exposed. Do not copy this example or display its contents. Phase 0 did not rotate credentials, edit the template or rewrite history.
+The owner acknowledged this risk and approved Phase 0 closure on 29 December 2026. Local remediation was completed in Phase 3. Treat historical copies as exposed. Do not copy or display the historical template. Phase 0 did not rotate credentials, edit the template or rewrite history.
 
 1. **Owner action now.** Limit further distribution, check repository visibility and access, identify all environments using either value, and review available access logs privately. Record scope without recording secret values.
 2. **Rotate first.** Replace the affected database role password and Django signing key with independent fresh values in each affected environment. Update private configuration consistently and restart affected processes. Revoke old access, invalidate affected sessions or signed artifacts and keep the compromised signing key out of fallbacks. Check the app can reconnect and the old credentials are retired.
-3. **Repair the template in separately authorized work.** Use empty credential fields or unmistakable nonfunctional placeholders. Review only redacted results and scan the proposed commit. Recheck [the safe comparisons](TESTING_STRATEGY.md#credential-review). Mismatch alone cannot prove rotation.
+3. **Protect the template.** Use empty credential fields or unmistakable nonfunctional placeholders. Review only redacted results and scan the proposed commit. Recheck [the safe comparisons](TESTING_STRATEGY.md#credential-review). Mismatch alone cannot prove rotation.
 4. **Assess remaining copies.** A later edit leaves the original commit intact. Decide separately whether coordinated history cleanup is warranted, including clones, forks and caches. Require explicit approval before any rewrite or force push. Record owner, date, affected systems and closure evidence in the tracker.
 
 Follow [GitHub's credential exposure guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) and [Django's deployment checklist](https://docs.djangoproject.com/en/stable/howto/deployment/checklist/).
@@ -17,29 +88,45 @@ Follow [GitHub's credential exposure guidance](https://docs.github.com/en/authen
 
 A read-only check on 29 December 2026 found that the local application role has both `SUPERUSER` and `CREATEDB`. This increases the impact of the open credential finding. [PostgreSQL role attributes](https://www.postgresql.org/docs/current/role-attributes.html) describe the scope of superuser access. No role, password or authentication policy was changed. The reachability of the database outside this machine was not tested.
 
-During separately approved remediation, review ownership and required grants, plan a non-superuser runtime role, separate test or administrative privileges and verify the application after rotation. Keep the existing finding open until retirement and access controls have evidence.
+The [Phase 3 ownership review](#development-and-test-privileges) records the local privilege changes and the separate administrator responsibility for provisioning.
 
 ## Phase 2 recheck · 29 December 2026
 
-**All three prior findings remain open.** Boolean comparisons confirmed both example credentials still match the active configuration. The tracked example remains in the history of `dcc5697`. The local database role still reports superuser and database creation privileges. The deployment check still reports the six diagnostics below. Promptly rotate both exposed values and move to a least-privilege runtime role in separately authorized work. No secrets, authentication, privileges or history were changed in this phase.
+**At Phase 2, all three prior findings were open.** Boolean comparisons confirmed both example credentials still match the active configuration. The tracked example remains in the history of `dcc5697`. The local database role still reports superuser and database creation privileges. The deployment check still reports the six diagnostics below. The later remediation is recorded above. No secrets, authentication, privileges or history were changed in this phase.
 
 The UI renders names as isolated text, strips direction overrides and derives file icons from a small allowlist. File objects are used for metadata only. The picker resets after selection. The browser never sends a selected file, its name or its size to a server. Names remain visible to anyone viewing the screen until cleared or the page is left. Use non-sensitive files when taking screenshots. The only application storage key is `flick-share.theme`. No telemetry, remote fonts, QR generator or sensor request is installed.
 
 The pairing input is an unsubmitted demonstration. Never enter real credentials. The isolated example route labels all sample states. SVGs, styles and JavaScript are served locally. Testing found no unexpected page requests. Future transfer phases must independently validate metadata received from peers and enforce authorization.
 
+## Phase 3 checkpoint
+
+**Initial checkpoint.** Before the focused remediation, the effective Django key and database password matched the tracked example and the local role had elevated privileges. See [current remediation](#phase-3-remediation) for the latest evidence and network decision.
+
+Use a fresh, independent 32-byte random key for the [pairing HMACs](PAIRING_API.md#invitation-and-lifecycle). The [local setup](../README.md#setting-up-another-checkout) uses ignored `.env.pairing`. Environment variables take precedence. All instances must share this key through private configuration. Missing, short or Django-key reuse configurations fail closed. Rotation invalidates active credentials and changes counter keys. Coordinate a quiescent restart and allow stranded rows to expire. Never publish environment files, cookies, screenshots of active invitations or raw request logs.
+
 ## Current controls and gaps
 
-Environment loading and Django security, CSRF and clickjacking middleware are present. All seven public UI views accept GET and HEAD. Tests cover method rejection and Django's CSRF rejection for an unsafe request without a token. Pairing and signaling endpoints do not exist yet. The local `check --deploy` failed with `mail.E001` for the console backend. It also reported missing HSTS (`W004`), HTTPS redirect (`W008`), secure session and CSRF cookies (`W012`, `W016`) and active debug mode (`W018`). No production settings were tested.
+Environment loading and Django security, CSRF and clickjacking middleware are present. All seven public UI views accept GET and HEAD. Tests cover method rejection and Django's CSRF rejection for an unsafe request without a token. Pairing now uses POST and Django CSRF. Signaling remains unimplemented. The local `check --deploy` failed with `mail.E001` for the console backend. It also reported missing HSTS (`W004`), HTTPS redirect (`W008`), secure session and CSRF cookies (`W012`, `W016`) and active debug mode (`W018`). No production settings were tested.
 
 ## Pairing and access
 
-The following are design requirements for future phases.
+The [pairing contract](PAIRING_API.md) describes implemented controls. QR and code are consumed at the first claim. Approval, rejection and role checks are mandatory. The pairing API permits local sources by default and requires an explicit private host and host allowlist for LAN use. This gate cannot protect other Django routes or replace Windows Firewall. Never forward the development port. Private HTTP still exposes requests to network observers. Do not assume a device name proves identity.
+
+The browser stores participant authorization only in a host-only HttpOnly Strict cookie scoped to pairing, secure over HTTPS. Deny active permissions immediately on closure. Terminal outcomes remain available until cleanup. Polls and member actions currently lack independent request budgets. Review trusted proxies, TLS, site-wide request limits, body limits at ingress, debug and logging configuration before deployment. The following requirements also guide later reviews.
 
 - Use random, unguessable session IDs and independent high-entropy participant tokens. Store only server-side verifiers. Prefer a same-origin Secure, HttpOnly, SameSite cookie for participant authorization with a reviewed session scope. Resolve concurrent tabs and expiry explicitly. Keep participant secrets out of URLs, browser history, JavaScript storage and analytics.
-- Make QR invitations one-time and short-lived. Consider a [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) for the invitation secret, remove it from the visible URL immediately and redeem via CSRF-protected POST. Avoid third-party scripts and link previews containing credentials. A copied QR can be redeemed by its holder before the intended phone.
+- Make QR invitations one-time and short-lived. Use a [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) for the invitation secret, remove it from the visible URL immediately and redeem via CSRF-protected POST. Avoid third-party scripts and link previews containing credentials. A copied QR can be redeemed by its holder before the intended phone.
 - Manual codes are convenient, guessable and observable. Limit their lifetime and attempts, consume both entry methods together and throttle creation, guesses and joins by source, session where known and aggregate traffic. Use atomic shared counters across instances, with short retention and reviewed privacy impact. A per-process cache or session-only counter cannot cover unknown codes. Bound lockouts, support fresh invitations and use a generic unavailable response for strangers.
-- Present the peer label as self-reported. Consider receiver confirmation of a new peer or a cross-device comparison before trusting a pairing. WebRTC encrypts transport. It cannot establish the intended human's identity by itself. Keep transfer acceptance separate from joining. See [WebRTC security architecture](https://www.rfc-editor.org/rfc/rfc8827.html).
+- Present the peer label as self-reported. Require the receiver to verify the applicant in person before approval. WebRTC encrypts transport. It cannot establish the intended human's identity by itself. Keep transfer acceptance separate from joining. See [WebRTC security architecture](https://www.rfc-editor.org/rfc/rfc8827.html).
 - Deny by default. Check membership, role, session lifetime and target object for every request, including polling, retry and close. Derive sender and recipient from the authorized pair. Enforce [transactional constraints](DATABASE_DESIGN.md) and test cross-session isolation. Follow OWASP guidance on [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+### In-app QR scanning
+
+Opening Scan QR code displays a Flick Share confirmation every time. No video request or photo capture starts until the user chooses the camera action. Not now returns to manual entry. This choice is separate from the browser’s [camera permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), which may persist on secure origins. The page cannot force a new system prompt.
+
+On local HTTP, a [capture input](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture) or image picker supplies a photo. The system camera can show a moving preview while the page receives only a confirmed image. The phone may save a copy. Treat any such image as a private invitation.
+
+A local worker decodes only the selected photo or camera frames. The app does not upload those pixels, save them in browser storage or put the photo into the file list. The scanner stops media tracks, terminates decoding and revokes temporary object URLs on completion, cancellation, timeout or page exit. An unrelated URL, mismatched host or port, malformed token, or unexpected path is rejected without navigation. The user still confirms the request and the server enforces validity and receiver consent.
 
 ## HTTP, browser and file boundaries
 

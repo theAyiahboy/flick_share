@@ -1,0 +1,39 @@
+{% csrf_token %}
+<div id="pairing" data-api="{% url 'pairing:current' %}">
+    <p class="notice-error mt-4" id="pair-error" role="alert" hidden></p>
+    <button type="button" id="retry" class="text-link" hidden>Check status again</button>
+    <section id="session" class="panel mt-5" aria-labelledby="session-title" hidden>
+        <div class="pair-layout">
+            <div class="flow min-w-0">
+                <span id="pair-badge" class="status"></span>
+                <h2 id="session-title" aria-live="polite" aria-atomic="true" tabindex="-1"></h2>
+                <div class="device-row" id="me">
+                    <span class="tile">{% include "components/icon.html" with name="monitor" %}</span>
+                    <div><p class="small"></p><bdi></bdi></div>
+                </div>
+                <div class="device-row" id="peer" hidden>
+                    <span class="tile teal">{% include "components/icon.html" with name="phone" %}</span>
+                    <div><p class="small"></p><bdi></bdi></div>
+                </div>
+                <p class="small" id="pair-details"></p>
+                <p id="countdown" class="small" hidden>Time to pair <strong class="tabular-nums" role="timer"></strong></p>
+                <div class="actions" id="decision" hidden>
+                    <button class="button" type="button" id="accept">{% include "components/icon.html" with name="check" %}Accept</button>
+                    <button class="button secondary" type="button" id="reject">Reject</button>
+                </div>
+                <div class="row wrap" id="pair-actions">
+                    <button type="button" id="regenerate" class="button secondary" hidden>Regenerate</button>
+                    <button type="button" id="disconnect" class="text-link">Disconnect</button>
+                </div>
+            </div>
+            <div class="pairing-area" id="invitation" hidden>
+                <img id="qr" alt="Scan to request pairing" class="mx-auto" width="222" height="222">
+                <p class="small mt-3">Manual pairing code</p>
+                <output id="digits" aria-live="off"></output>
+                <button type="button" class="text-link" id="copy">Copy code</button>
+                <p class="small" id="local-only" hidden>Use another browser on this computer. A phone needs a new invitation from the Wi-Fi address.</p>
+                <p class="small" id="phone-url" hidden>Open Send on your phone<br><bdi class="break-all"></bdi></p>
+            </div>
+        </div>
+    </section>
+</div>

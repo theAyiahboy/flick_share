@@ -6,17 +6,21 @@ Flick Share advances one explicitly approved phase at a time. This is the scope 
 | --- | --- | --- |
 | 0 · Onboarding | Inspect existing files, environment, database and Git. Record scope, risks, engineering rules and verification. Documentation only. | Complete. The owner accepted the documented baseline with the credential finding open as an explicit exception. |
 | 1 · Foundation | Review configuration, npm manifests and CSS build. Connect template and static discovery, routes and a reusable layout. Add initial Django tests. | Automated checks passed. The build produces discoverable CSS, Django renders the base page and PostgreSQL tests run in isolation. Human review pending. |
-| 2 · UI/UX | Implement the responsive design system, navigation, reusable screens, themes and accessible states. | Implemented and checked in desktop browsers with emulated widths. Human and physical-device reviews remain pending. |
-| 3 · Secure pairing | Review schema, migrations and QR approach. Implement two roles, one-use invitations, authorization, limits, expiry and cleanup. | P1 works by both entry methods, including concurrent redemption, misuse and expiration tests. |
+| 2 · UI/UX | Implement the responsive design system, navigation, reusable screens, themes and accessible states. | Accepted by the developer. Physical-device coverage remains pending. |
+| 3 · Secure pairing | Review schema, migrations and QR approach. Implement two roles, one-use invitations, authorization, limits, expiry and cleanup. | Both methods checked on loopback. Local security remediation verified. Physical P1 verification remains pending. |
 | 4 · WebRTC | Add authorized bounded signaling, ordered offer/answer and ICE delivery, STUN and peer/channel lifecycle. | P2 demonstrated in two browsers with a real data-channel exchange, truthful readiness and bounded failure. |
 | 5 · Transfer | Extend local selection with file handles, consent, chunking, flow control, progress, cancellation, reconstruction, checksums and saving. Benchmark transfer performance. | P3–P6 demonstrated for single and multiple files with independently verified downloads and negative cases. |
-| 6 · Shake | Integrate permission, deliberate gesture detection, configurable sensitivity, debounce, cooldown and manual fallback. | P7 demonstrated on physical smartphones including denial, accidental movement and duplicate prevention. |
+| 6 · Safe motion | Investigate intentional flicks and held-phone throws alongside shaking. Integrate explicit permission, deliberate gesture detection, configurable sensitivity, debounce, cooldown and manual fallback. | P7 demonstrated on physical smartphones including denial, accidental movement and duplicate prevention. |
 | 7 · Experience | Complete settings, optional history, accessible notifications, connection feedback, error recovery and help. | P8–P10 demonstrated with local data controls, accessibility checks and actionable recovery. |
 | 8 · Security and reliability | Review and strengthen controls already introduced, rate limits, validation, expiry, cleanup, interruptions, privacy and resource lifetimes. | Reproducible negative and resilience checks, documented residual risks and no unresolved release-blocking findings. |
 | 9 · System testing | Execute integrated backend, JavaScript, PostgreSQL, security, network, performance, accessibility and device trials. Repeat transfer benchmarks on the release candidate. | Human acceptance on the agreed matrix, supported limits measured, failures fixed and retested or explicitly dispositioned. |
 | 10 · Deployment | Recheck Vercel and Neon compatibility, configure production secrets and static assets, plan approved migrations, verify HTTPS and release. | Production pairing, WebRTC and verified smartphone transfer demonstrated, deployment limits recorded and rollback ready. |
 
 P1–P10 refer to [product acceptance requirements](PRODUCT_REQUIREMENTS.md#observable-acceptance-requirements). Security, privacy, accessibility and tests apply from the phase that introduces a feature. Later reviews extend earlier evidence.
+
+## Signature throw and catch milestones
+
+Phase 3 records the requirement only. Phase 4 should provide a real authorized WebRTC control path. Phase 5 should define offer, acceptance, animation cues, byte progress, cancellation, failure and verified completion events. Receiver consent must precede payload. Phase 6 should compare safe, grip-retained flicks, throws and shaking with manual Send, without inferring relative location. Phase 7 should coordinate tangible card acceleration, rotation, departure, arrival, landing and settling on actual events. Include reduced-motion, nonanimated, optional sound and supported haptic alternatives. Phase 9 should test slow arrivals, verification failure, interruptions and throughput with and without effects.
 
 ## Dedicated transfer benchmarks · Phases 5 and 9
 

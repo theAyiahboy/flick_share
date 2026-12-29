@@ -2,6 +2,16 @@
 
 **Phase 0 review · 29 December 2026.** The proposed architecture has a plausible path to a two-browser MVP. No device, network, scale or production claim has been verified. The owner acknowledged [credential exposure](SECURITY_AND_PRIVACY.md#phase-0-finding) at Phase 0 closure and deferred remediation. The remaining items are design risks and decision points.
 
+## Phase 3 observations
+
+The [verified local remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation) allows a controlled private LAN trial. Historical copies require an external reuse and access review. Desktop loopback results cannot establish physical QR scanning, real clipboard permissions, firewall reachability or mobile suspension behavior. A phone camera may record links or open a separate browser profile. Use manual entry on the existing Send tab to retain a selection. Loss of the receiver cookie requires waiting for expiry or creating another session. Same-host tabs share membership.
+
+Single-use invitations and receiver confirmation limit harm from guessing. Short codes remain observable. Attackers can still consume a slot or exhaust shared budgets. Rejection requires a fresh invitation. Fixed-window bursts, NAT sharing and shared database lock contention need load testing. Do not accept client-supplied forwarding headers as trusted provenance. Paired tabs can expire while hidden. Cleanup is logical on access and physical only when invoked. A long idle period can leave private labels in the database beyond the one-hour pruning threshold.
+
+## Future throw and catch risks
+
+Phone motion cannot reliably locate another device or provide exact physical coordinates. Compare deliberate flicks, restrained throwing motions and shaking under explicit permission on physical devices. Require a secure context, cooldown, duplicate suppression, manual fallback and a firm grip. Never prompt a user to release the phone. Test accessibility, accidental gestures, delayed messages, interrupted landing, verification failure and low frame rates. A receiver must consent before payload. Late or skipped visuals cannot advance transfer state. Compare throughput and main-thread cost with effects enabled and disabled. Offer reduced-motion, static, silent and no-haptics paths.
+
 ## Phase 2 observations
 
 - The local interface passed Chromium-based desktop checks. iOS Safari, Android touch, native picker variations, screen readers and WebRTC remain unverified. Browser emulation cannot resolve these risks.
@@ -38,7 +48,7 @@
 | --- | --- |
 | Deferred at Phase 0 closure | Authorize incident remediation separately. Confirm affected environments, rotation, template repair and whether historical copies require further action. |
 | Phase 1 | The npm manifests were reviewed, generated CSS excluded from Git and tests run on an isolated database. Review the elevated local PostgreSQL role alongside credential remediation. Include both manifests in a future authorized commit. |
-| Phase 3 | Approve code format, validity and attempt budgets, pairing confirmation, credential transport and key lifecycle, QR generation approach, retention and cleanup target. Review new dependencies for purpose and maintenance first. |
+| Phase 3 | Verify the [implemented policies](PAIRING_API.md) on physical devices. Follow up on any historical credential reuse outside the verified local checkout. |
 | Phase 4 | Select STUN service, decide TURN availability, operator, privacy and budget, then set message, polling and timeout limits from trials. |
 | Phases 5–7 | Approve file and memory caps, digest strategy, motion defaults and opt-in history retention using browser and device evidence. |
 | Phases 8–10 | Approve supported browser matrix, residual risks, provider plans, regions, database pooling, cleanup schedule, deployment controls and release or rollback plan. |

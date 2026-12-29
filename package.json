@@ -4,9 +4,11 @@
   "private": true,
   "description": "Tailwind CSS build for Flick Share's Django templates",
   "scripts": {
+    "prebuild": "node scripts/prepare-qr.cjs",
+    "prewatch": "node scripts/prepare-qr.cjs",
     "build": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --minify",
     "watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --watch",
-    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs"
+    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs tests/pairing.test.cjs"
   },
   "repository": {
     "type": "git",
@@ -22,6 +24,7 @@
   "homepage": "https://github.com/theAyiahboy/flick_share#readme",
   "dependencies": {
     "@tailwindcss/cli": "^4.3.5",
+    "jsqr": "1.4.0",
     "tailwindcss": "^4.3.5"
   }
 }

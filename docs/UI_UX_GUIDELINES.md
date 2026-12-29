@@ -1,6 +1,6 @@
 # UI and UX guidelines
 
-**Phase 2 · 29 December 2026.** The [six main routes and design preview](../README.md#explore-the-interface) are implemented. Device pairing, transfer, history recording and motion remain future work. The inventory below describes how the finished product should behave.
+**Phase 3 · 29 December 2026.** [Public pages](../README.md#explore-the-interface) support pairing, local file selection and themes. The preview is illustrative. Motion, transfer and history recording remain future work.
 
 ## Implemented design system
 
@@ -35,12 +35,12 @@ Under `templates/components/`, `header`, `footer`, `brand`, `navigation` and `na
 
 ## Screen and state inventory
 
-**Target behavior.** Today Send supports metadata selection and Settings supports appearance. Receive and pairing controls are unavailable. The preview route offers example states without any connection, real progress or saved results.
+**Target behavior.** Today Send supports metadata selection and Settings supports appearance. Receive creates an invitation. Send requests access without replacing the selection. The preview route offers example states without any connection, real progress or saved results.
 
 | Screen | Experience and exit |
 | --- | --- |
 | 1. Home | Give **Send Files** and **Receive Files** equal clarity. Explain the two-device requirement in one line. Keep secondary links quiet. |
-| 2. Send | Offer manual code entry with paste and clear validation. Explain how to open the QR invitation using the phone camera. |
+| 2. Send | Offer manual code entry with paste and clear validation. Ask before opening the camera. Distinguish automatic live scanning from capturing and confirming one photo. Keep the decline and image selection options visible. |
 | 3. Receive | Display a scannable high-contrast QR with quiet space, readable manual code, time remaining and an end-session control. Replace expired invitations only on request. |
 | 4. Pairing | Distinguish waiting, joining and establishing a connection. Provide a way back, a generic invalid-code message and a retry time when limited. |
 | 5. Connected | Show the peer's device label, actual readiness and **Disconnect**. Disable sending while the channel is unavailable and explain why. |
@@ -53,6 +53,16 @@ Under `templates/components/`, `header`, `footer`, `brand`, `navigation` and `na
 | 12. History | Explain local scope, opt-in and the empty state. Show direction, time, name, size and outcome. Confirm clear history and explain that downloaded files remain. |
 | 13. Settings | Offer System, Light and Dark, device label, motion preference, sensitivity and history controls. A saved preference must never silently arm motion. |
 | 14. Help | Cover expired invites, denied motion, network restrictions, file limits, foreground use, privacy and retrying safely. |
+
+## Temporary pairing
+
+Use editable device labels and coarse device categories. Render untrusted names as isolated text. On Receive, show a private, high-contrast QR with quiet zone, six digits, copy feedback and the remaining time. Hide both invitation methods on claim. Show the joining name, self-report warning and distinct Accept and Reject actions. On Send, keep the existing selection during entry and polling. Use an explicit request even when a link was scanned. On refresh recover membership, never redisplay the original invitation secrets.
+
+Announce state transitions through the shared toast and live status heading. The countdown is a timer, avoiding repeated live announcements. Waiting pulses and brief entrances follow actual state and respect reduced motion. Both sides show device names and categories, paired status, unavailable transfer connection and Disconnect. Present expiry, rejection, errors and retry explicitly.
+
+## Future throw and catch
+
+Treat cards as tangible objects that accelerate, rotate and carry momentum toward and beyond the sender’s edge. Use restrained trails where helpful. Choreograph a matching entry, landing, settling and subtle impact on the receiver. Keep grip-safe gestures optional. The receiver must approve the offer before payload transmission. Drive timing from real control messages, bytes and verification. Mark a landed but incomplete object as receiving. Never play success on timeout or failure. Support a static sequence with the same accessible progress, optional sound and supported haptics. Keep rendering lightweight and interruptible.
 
 ## Interaction checks
 

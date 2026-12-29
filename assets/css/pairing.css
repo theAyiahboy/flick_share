@@ -1,0 +1,25 @@
+.pair-layout { display: grid; gap: 1.25rem; align-items: center; grid-template-columns: minmax(0,1fr); }
+#sender-setup { align-items: stretch; flex-direction: column; }
+.scan-actions .button { padding-inline: .8rem; }
+.scanner { background: var(--page); padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.scanner .row { gap: .5rem; }
+.scanner .small, .scanner .button, .scanner-video { margin-top: .75rem; }
+.scanner-video { width: 100%; max-height: 42dvh; object-fit: contain; background: #10132a; border-radius: .9rem; }
+#scan-status { color: var(--accent); font-weight: 600; }
+#scan-status:empty, #connect.scan-mode :is(.field, #connect-info, #join, #join-error, #scan-instead),
+.scanner.busy :is(#scan-question, #scan-guide, #scan-guide + p, .row) { display: none; }
+.device-row { display: flex; gap: .85rem; align-items: center; }
+.device-row bdi { display: block; overflow-wrap: anywhere; font-weight: 650; }
+#digits { display: block; font-weight: 750; font-size: 2rem; user-select: all; }
+#code, #digits { letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+#device-name, #device-type, #code { font-size: 1rem; }
+#countdown strong { color: var(--ink); margin-left: .35rem; }
+#qr { width: min(100%, 22rem); aspect-ratio: 1; height: auto; border-radius: .65rem; image-rendering: pixelated; }
+#pair-badge::before { content: ""; width: .52rem; height: .52rem; background: currentColor; border-radius: 50%; }
+#pair-badge.waiting::before { animation: pairing-pulse 1.8s ease-in-out infinite; }
+#invitation, #peer, #session-title, #decision, #pair-badge.good { animation: pairing-enter .26s ease-out; }
+@keyframes pairing-pulse { 50% { opacity: .42; } }
+@keyframes pairing-enter { from { transform: translateY(4px); opacity: 0; } }
+@media (min-width: 40rem) {
+    .pair-layout:has(#invitation:not([hidden])) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+}

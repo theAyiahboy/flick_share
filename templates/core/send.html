@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Send files · Flick Share{% endblock %}
-{% block scripts %}<script type="module" src="{% static 'js/send.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/send.js' %}"></script><script type="module" src="{% static 'js/pairing.js' %}"></script>{% endblock %}
 {% block content %}
 <div class="page">
     {% include "components/page_title.html" with title="Send files" description="Choose files to share. Your selection stays on this page." %}
@@ -14,20 +14,47 @@
         <ul id="files" aria-labelledby="summary"></ul>
         <p id="no-files" class="small py-4 text-center">No files selected yet.</p>
         <template id="file-template">{% include "components/file.html" %}</template>
-        <div class="row wrap border-t border-line pt-5">
-            <p class="small flex-1">Pairing arrives in Phase 3. You can preview the connection steps now.</p>
-            {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" %}
+        <div id="sender-setup" class="row wrap border-t border-line pt-5">
+            <p class="small flex-1">Pair with a receiver here to keep your selection. Phase 3 supports pairing only.</p>
+            <div class="actions scan-actions">
+                <button type="button" class="button" id="scan-open" aria-haspopup="dialog">{% include "components/icon.html" with name="scan" %}Scan QR code</button>
+                {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" variant="secondary" %}
+            </div>
         </div>
     </section>
+    {% include "components/pairing.html" %}
     <noscript>Enable JavaScript to manage your selection.</noscript>
 </div>
 <dialog id="connect" aria-labelledby="connect-title" aria-describedby="connect-info">
     <div class="dialog-body">
         {% include "components/dialog_heading.html" with id="connect-title" heading="Connect a device" %}
-        <p class="status">Design preview · Phase 3</p>
-        <p id="connect-info">Pairing is unavailable. No code will be sent or checked.</p>
-        {% include "components/code_entry.html" %}
-        <a class="text-link" href="{% url 'core:preview' %}#pairing" target="_blank" rel="noopener">Explore pairing states in a new tab {% include "components/icon.html" with name="arrow" %}</a>
+        <p class="small" id="connect-info">Open Receive on the other device. Check the invitation before you request access.</p>
+        <section class="scanner" aria-labelledby="scan-question" hidden>
+            <h3 id="scan-question" class="subheading">Use your camera for this scan?</h3>
+            <p class="small" id="scan-guide"></p>
+            <p class="small">Flick Share reads the QR on this device. No image is uploaded.</p>
+            <video class="scanner-video" muted playsinline hidden></video>
+            <p id="scan-status" role="status" class="small"></p>
+            <button type="button" class="button w-full" id="scan-start" aria-describedby="scan-guide"></button>
+            <button type="button" class="button secondary w-full" id="scan-stop" hidden>Stop scanning</button>
+            <div class="row wrap">
+                <button type="button" class="text-link" id="scan-choose">Choose QR image</button>
+                <button type="button" class="text-link" id="scan-decline">Not now</button>
+            </div>
+            <input type="file" accept="image/*" capture="environment" aria-label="Take QR photo" hidden>
+            <input type="file" accept="image/*" aria-label="Choose QR image" hidden>
+        </section>
+        {% include "components/device_fields.html" %}
+        <div id="qr-prompt" hidden>
+            <span class="status">{% include "components/icon.html" with name="scan" %}QR invitation ready</span>
+            <button type="button" class="text-link" id="manual">Use a code instead</button>
+        </div>
+        <label class="field" id="manual-field">Six-digit pairing code
+            <input type="text" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" spellcheck="false" placeholder="••••••">
+        </label>
+        <button class="text-link" type="button" id="scan-instead">Scan QR code instead</button>
+        <p class="notice-error small" id="join-error" role="alert" hidden></p>
+        <button class="button" type="button" id="join" disabled>Request pairing</button>
     </div>
 </dialog>
 {% endblock %}

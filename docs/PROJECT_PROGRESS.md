@@ -1,12 +1,12 @@
 # Flick Share project progress
 
-**29 December 2026 · PHASE 2 COMPLETE — READY FOR HUMAN VERIFICATION**
+**29 December 2026 · PHASE 3 — READY FOR TRUSTED LAN VERIFICATION**
 
-The owner authorized Phase 2 only. The application UI, local selection and theme checks are complete. Human acceptance is pending. Phase 3 requires explicit approval.
+The developer accepted Phase 2 and authorized Phase 3. Pairing works on loopback. Local security remediation is verified. A phone reached Send over home Wi-Fi. Scanning and receiver approval on the physical devices still need confirmation. Phase 4 is pending explicit approval.
 
-[Roadmap](DEVELOPMENT_ROADMAP.md) · [Verification guide](TESTING_STRATEGY.md) · [Open finding](SECURITY_AND_PRIVACY.md#phase-0-finding)
+[Roadmap](DEVELOPMENT_ROADMAP.md) · [Verification guide](TESTING_STRATEGY.md) · [Security remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation)
 
-Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 3–10.
+Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 4–10.
 
 ## Phase 0 — Onboarding
 
@@ -88,7 +88,7 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 ## Phase 2 — UI and UX
 
-**Complete · Awaiting human verification · 29 December 2026.** Objective — turn the foundation into a navigable, accessible interface while keeping unimplemented services clearly separate. **Commit.** The working tree began clean on `main` at `dcc5697`. No Phase 2 commit or push.
+**Accepted · 29 December 2026.** Objective — turn the foundation into a navigable, accessible interface while keeping unimplemented services clearly separate. **Commit.** The working tree began clean on `main` at `dcc5697`. Phase 3 began at `e463433`.
 
 **Acceptance.** All 50 requested implementation and QA items have evidence within the Phase 2 scope. Functional controls operate locally. The 16 preview states use labeled examples and disabled service actions. Phone hardware, manual screen reader review and later-phase services are outside these automated results.
 
@@ -168,18 +168,138 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 ### Human verification and approval
 
-- [ ] **Awaiting human verification.** Run the [Phase 2 walkthrough](TESTING_STRATEGY.md#browser-review). Record reviewer, date, observations and acceptance.
+- [x] **Developer acceptance.** The Phase 3 authorization explicitly accepts Phase 2. No independent physical-device observations were provided.
 - [ ] **Pending.** Review real Android and iPhone interaction, screen reader output and zoom on a suitable private test setup. Do not expose the debug server.
-- [ ] **Pending authorization.** Remediate the outstanding security findings separately. Obtain explicit approval before Phase 3.
+- [x] **Authorized.** Phase 3 approved with a security readiness checkpoint. Existing findings remain open.
 
 ## Phase 3 — Pairing
 
-**Pending · Commit unavailable.** Objective — authorize one receiver and one sender. Known issues include short-code risk and undecided invitation limits.
+**PHASE 3 — READY FOR TRUSTED LAN VERIFICATION · 29 December 2026.** Objective — authorize a temporary receiver and one approved sender. **Commit** — began clean on `main` at `e463433`. No Phase 3 changes staged, committed or pushed.
 
-- [ ] Review schema and migrations. Implement credentials, QR and manual claim, throttling, authorization, closure, expiry and cleanup.
-- [ ] Automated verification — test CSRF, replay, wrong roles, simultaneous claims, deadlines and deletion in PostgreSQL. Expect one winner and no unauthorized access.
-- [ ] Human verification — pair by both methods, try a third device, close and retry an expired invitation.
-- [ ] Accept when P1 and cleanup are demonstrated, including concurrent failure cases.
+**Initial findings** — the initial Phase 3 review found matching historical credentials and elevated PostgreSQL privileges. The latest status appears below.
+
+### Focused security remediation · 29 December 2026
+
+**Local remediation verified.** The developer authorized template cleanup, local signing key rotation and guided PostgreSQL administration. The [administrator guide](SECURITY_AND_PRIVACY.md#administrator-steps-on-windows) and [check commands](TESTING_STRATEGY.md#remediation-checks) cover the current checkout. No Phase 4 work, firewall edits, database replacement, history rewrite, staging or commit.
+
+- [x] Sanitized `.env.example` with empty fields. Verified the private `.env` and `.env.pairing` are ignored and untracked, with no matching paths in reachable history.
+- [x] Rotated the Django key privately. Verified the effective key differs from the historical value, no fallback keys are configured and the independent pairing key still loads.
+- [x] Scanned all three reachable commits and the current tracked and nonignored untracked files in memory. Matches found only in the historical template. See [exposure recovery](SECURITY_AND_PRIVACY.md#historical-exposure).
+- [x] Reviewed ownership and existing test isolation. Both project databases belong to the local development role. A separate administrator handles database provisioning. Django reuses the reserved database with `--keepdb`.
+- [x] Checked the development deployment diagnostics. One console-mail error and five HTTPS, cookie and debug warnings remain production requirements. No security checks were suppressed.
+- [x] Verified the rotated Django key with 37 existing Django tests and 17 frontend tests. Four separate offline helper tests passed. Django system checks and both migration consistency checks passed. The guided PowerShell script passed `-WhatIf`. A private-host simulation with debug off loaded Send, Receive and required assets and rejected a POST with no CSRF token. No LAN listener was started.
+- [x] Verified the application password differs from the historical example and that both databases require and accept the updated credentials. An initial recheck still saw the old configuration. After the guided procedure and operator confirmation, fresh connections showed LOGIN enabled, all five elevated cluster attributes off, no role memberships and no other connections for the login. Development and test databases retained their owners and 19 applied migrations.
+- [x] Confirmed schema usage and creation, table DML on 13 of 13 public tables and sequence usage on 9 of 9 sequences in both databases. Verified Django schema creation and alteration on an empty table in `test_flick_share_db` within a rolled-back transaction. Confirmed the probe no longer existed. No development schema or application data changes.
+- [x] Repeated all 54 existing tests under the restricted role and reran the four offline remediation checks. All passed. Django system checks, migration consistency, dependency check and Tailwind build passed. The sandbox could not reach PostgreSQL. Approved host-side checks used the confirmed local service. The six local deployment diagnostics remain documented production requirements.
+- [x] **Network decision** — ready for the [controlled private LAN trial](TESTING_STRATEGY.md#trusted-lan-procedure) with debug off, synthetic data, exact host binding, CSRF and a restricted firewall. Keep credentials private. Historical copies and any reuse outside this checkout need an owner review. Public deployment remains unverified.
+
+**Automated verification** — [commands, measurements and browser evidence](TESTING_STRATEGY.md#phase-3-pairing). Preserved the original 24 tests. Passed 37 Django and 17 Node tests including three concurrent PostgreSQL races. The only new migration was reviewed, applied and checked. The initial development cleanup dry run found no eligible rows. The final dry run found zero due sessions, zero sessions eligible for pruning and four elapsed counter windows. A read-only check found two closed sessions. No development records were deleted. Tested actual pruning only on test data. Corrected test assumptions about empty tables after browser trials and verified with unrelated test sessions present. Checked manual approval, independent QR decoding and rejection, selection, reload, countdown, disconnect and polling in separate headless Chrome and Edge profiles. See the [API and lifecycle](PAIRING_API.md) for limits, errors and retention.
+
+**Human verification** — follow the [phone walkthrough](TESTING_STRATEGY.md#loopback-and-physical-walkthrough) on a trusted private network. Record device, browser, date, outcomes, accessibility feedback and discrepancies without credentials. Phase 4 requires separate approval.
+
+**Checklist** — 62 of 63 implementation items verified within the local scope. The physical device trial remains pending. The separate pairing key is in an ignored private file. The future signature throw and catch requirement is documented in product, UI, architecture, risk and roadmap guides.
+
+### Phone connectivity follow-up · 29 December 2026
+
+- A physical phone initially could not open the scanned URL. Inspection found Django bound only to `127.0.0.1:8000` and the home Wi-Fi classified Public. Receive now distinguishes computer-only codes from Wi-Fi invitations, hides loopback QR images and shows a usable Send URL on Wi-Fi.
+- Added [Start-PhonePairing.ps1 instructions](TESTING_STRATEGY.md#windows-home-wi-fi-launcher) for an explicit, time-limited home test. The developer authorized a temporary Private profile and a 30-minute rule on the trusted home subnet. Verified a single scoped inbound Python rule for TCP 8001, bound to the selected Wi-Fi address, with Windows Firewall enabled. Admin was excluded on that server.
+- The first launcher exited early. The rule was gone and the original category restored on recheck. Restarted independently for the remaining time. Confirmed both pages, stylesheet, modules and image sprite returned 200 over the actual laptop Wi-Fi address, admin returned 404 and an unverified POST returned 403. This confirms the laptop side only. The developer subsequently confirmed the phone loaded Send at the Wi-Fi address. The temporary network guard later exited and the original Windows profile and firewall state were observed again. Full pairing on the phone remains pending.
+- Passed 38 isolated Django tests, 19 frontend tests and four offline remediation tests. Added a CSRF-enforced Wi-Fi QR join and approval test on port 8001 and frontend coverage for hiding loopback destinations and preserving the Wi-Fi origin without secrets. Django and migration checks passed.
+
+### In-app QR scanner · 29 December 2026
+
+- The developer requested camera scanning from Send after confirming the phone could reach the application. Added Scan QR code, live video on supported secure pages, local photo capture on HTTP, image selection, origin validation and an explicit Request pairing step. Manual codes remain available.
+- Added pinned `jsqr@1.4.0` for local browser decoding and a build step for the worker’s dependency and license. No server upload or new API route. An initial dependency download failed in the sandbox and the authorized retry succeeded.
+- Passed 20 Node tests, bringing the current total to 62 with 38 Django and four offline tests. The Wi-Fi server stopped before the first scanner check. A subsequent launcher was closed while waiting for Windows approval. Restarted with `-Minutes 6` inside the original test window. Confirmed the scanner module, worker and decoder returned 200 on the Wi-Fi address, admin returned 404 and a tokenless POST returned 403.
+- Headless Chrome at phone width decoded a synthetic QR image on the Wi-Fi page, rejected a foreign origin and preserved file selection. Simulated live video on loopback released tracks after success and cancellation. No automatic join or photo upload occurred. Physical camera and receiver approval on the phone remain unconfirmed.
+- At 17:32:52 the original trial had exited. Verified the original Public profile, zero temporary rules and no listener on port 8001. The launcher reported the guard’s successful deadline exit as an error because the guard includes the time spent at the Windows prompt. Updated the launcher to handle exit code zero normally. An offline PowerShell parser check exercised the live guard branch, normal expiry and four failure codes.
+
+### iPhone camera consent and QR follow-up · 29 December 2026
+
+- The developer saw the iPhone Safari camera preview without an in-app permission question. Pointing at the laptop QR did not trigger detection. The home HTTP page receives the photo only after confirmation. Added an explicit camera choice, Not now for manual entry, mode-specific instructions on Send and shutter guidance on Receive. Enlarged the displayed QR and added a higher detail center pass after a missed photo. Live video alternates full and center views.
+- The developer authorized a new ten-minute home Wi-Fi test at 17:42. Verified the temporary Private-profile inbound rule, updated scanner assets, admin exclusion and CSRF rejection. The developer confirmed that the new permission question appeared and that the first attempt involved pointing at the QR without pressing the shutter.
+- Passed 38 Django tests against the verified isolated database, 23 Node tests including the consent and frame checks, and four offline remediation tests. Django checks and migration consistency passed. Headless Chrome decoded the rendered sample at 1024, 1366 and 1920 pixel viewport widths across dark and light modes. The [scanner walkthrough and evidence](TESTING_STRATEGY.md#in-app-scanner-evidence) distinguish browser simulation from the iPhone test.
+
+### Security readiness
+
+- [x] Existing security findings reviewed.
+- [x] Environment secrets verified as untracked.
+- [x] Credential exposure status documented.
+- [x] PostgreSQL privileges reviewed.
+- [x] Security blockers identified and communicated.
+
+### Database
+
+- [x] PairingSession implemented.
+- [x] SessionParticipant implemented.
+- [x] Appropriate constraints implemented.
+- [x] Appropriate indexes implemented.
+- [x] Migrations created.
+- [x] Migrations safely applied.
+- [x] PostgreSQL integration verified.
+- [x] Concurrency controls implemented.
+
+### Pairing functionality
+
+- [x] Session creation functional.
+- [x] Secure manual codes functional.
+- [x] Secure QR invitations functional.
+- [x] Manual joining functional.
+- [x] QR joining functional.
+- [x] Receiver approval functional.
+- [x] Receiver rejection functional.
+- [x] Participant authorization functional.
+- [x] Maximum two participants enforced.
+- [x] Invitation expiration functional.
+- [x] Invitation reuse prevented.
+- [x] Disconnection functional.
+- [x] Session closure functional.
+- [x] Session regeneration functional.
+
+### Frontend integration
+
+- [x] Real QR code displayed.
+- [x] Real pairing code displayed.
+- [x] Copy-code action functional with a test clipboard. Native permission remains a device check.
+- [x] Countdown functional.
+- [x] Waiting state functional.
+- [x] Approval interface functional.
+- [x] Device identification displayed.
+- [x] Pairing status polling functional.
+- [x] Expiration interface functional.
+- [x] Error states functional.
+- [x] Existing file selection preserved.
+- [x] Existing themes preserved.
+- [x] Responsive layout preserved.
+- [x] Accessibility preserved in markup, reduced-motion, keyboard and notification paths. Assistive technology review is pending.
+
+### Security and reliability
+
+- [x] Rate limiting implemented.
+- [x] Protected endpoints authorized.
+- [x] CSRF protections preserved.
+- [x] Local application credentials rotated and private. Template sanitized. Historical exposure and remaining external review recorded separately.
+- [x] Invalid state transitions prevented.
+- [x] Concurrent joining tested.
+- [x] Expired sessions rejected.
+- [x] Cleanup command implemented.
+- [x] Django admin integration implemented.
+
+### Quality assurance
+
+- [x] Existing automated tests preserved.
+- [x] New automated tests passed.
+- [x] PostgreSQL integration tests passed.
+- [x] Django system checks passed.
+- [x] Tailwind compilation passed.
+- [x] Browser verification completed where available.
+- [x] Local network testing instructions provided.
+- [ ] **Pending** — Physical smartphone verification. Use the restricted private LAN procedure.
+- [x] Documentation updated.
+- [x] Realistic throw-to-share requirement documented.
+- [x] No unauthorized WebRTC implementation introduced.
+- [x] No fake file transfer functionality introduced.
+- [x] No new credentials exposed by Phase 3 changes or verification. See the inherited exception above.
 
 ## Phase 4 — WebRTC communication
 
