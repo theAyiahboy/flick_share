@@ -1,12 +1,20 @@
 # System architecture
 
+## Current interface boundary · Phase 2
+
+- `core.urls` maps `/`, `/send/`, `/receive/`, `/history/`, `/settings/`, `/help/` and `/preview/` to GET and HEAD views. Template names are fixed in the URL configuration. UI tests use Django's database-free `SimpleTestCase`. The existing admin and isolated database tests remain separate.
+- The shared shell loads `theme.js` before the compiled stylesheet. It applies the saved preference to the root element, follows the system media query and synchronizes changes across tabs. `app.js` handles native modal dialogs, focus return and direct links to Help topics. Only Send and Preview load additional scripts.
+- `send.js` receives a native file list, projects each entry to display metadata via `selection.mjs`, clones the file row and inserts text safely. Selections accumulate until removal, clearing or page exit. There is no file read, form submission, server persistence, object URL or browser storage of file data.
+- `preview.js` matches URL fragments against a fixed set of 16 sections. Navigation only changes the visible example. No clocks, live device checks, network negotiation or simulated progress run. Sample history and results exist only in the preview template.
+- Layout, component styles and semantic tokens live in `assets/css/`. The build scans `templates/` and `static/js/`. [UI guidelines](UI_UX_GUIDELINES.md) and [browser verification](TESTING_STRATEGY.md#phase-2-interface) document controls, limitations and evidence.
+
 ## Implemented in Phase 1
 
 Django includes `core.urls` at the root and keeps the admin route. The read-only `core:home` view renders `templates/core/home.html` through `templates/base.html` and a shared header. It needs no database query. The default database remains PostgreSQL. No project model or migration was added.
 
-The Tailwind v4 CLI reads `assets/css/input.css`, explicitly scans `templates/` and writes `static/css/app.css`. Keeping the input outside the served directories avoids publishing the build source. The output is generated locally and ignored by Git. Django searches `static/` for CSS and SVG assets and reserves `staticfiles/` for collection. Add further [Tailwind source paths](https://tailwindcss.com/docs/detecting-classes-in-source-files) when JavaScript or app-local templates begin to generate classes. See [the working layout](../README.md#what-is-here).
+The Tailwind v4 CLI reads `assets/css/input.css`, explicitly scans `templates/` and writes `static/css/app.css`. Keeping the input outside the served directories avoids publishing the build source. The output is generated locally and ignored by Git. Django searches `static/` for CSS and SVG assets and reserves `staticfiles/` for collection. Phase 2 extends [Tailwind source discovery](https://tailwindcss.com/docs/detecting-classes-in-source-files) to JavaScript. See [the working layout](../README.md#what-is-here).
 
-The sections below describe the target architecture. Transfer states and wire details remain proposals.
+The sections below describe the target architecture, including future JavaScript modules and transfer services. Transfer states and wire details remain proposals.
 
 ## One application, two communication paths
 

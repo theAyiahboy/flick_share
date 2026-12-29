@@ -1,0 +1,8 @@
+<li class="file-row wrap">
+    <span class="file-icon">{% include "components/icon.html" with name="history" %}</span>
+    <div class="grow min-w-0">
+        <bdi class="file-name">{{ filename }}</bdi>
+        <p class="small">{{ direction }} · {{ size }} · <time datetime="{{ stamp }}">{{ date }}</time></p>
+    </div>
+    <span class="status">{{ result }}</span>
+</li>

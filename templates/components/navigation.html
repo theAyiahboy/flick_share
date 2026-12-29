@@ -1,0 +1,9 @@
+<nav class="primary-nav" aria-label="Main">
+    {% include "components/nav_link.html" with route="home" icon="home" label="Home" %}
+    {% include "components/nav_link.html" with route="send" icon="send" label="Send" %}
+    {% include "components/nav_link.html" with route="receive" icon="receive" label="Receive" %}
+    {% include "components/nav_link.html" with route="history" icon="history" label="History" %}
+    <button type="button" class="nav-link more-link{% if current == 'settings' or current == 'help' %} active{% endif %}" data-open="more" aria-haspopup="dialog">
+        {% include "components/icon.html" with name="more" %}More
+    </button>
+</nav>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Send files · Flick Share{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/send.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="page">
+    {% include "components/page_title.html" with title="Send files" description="Choose files to share. Your selection stays on this page." %}
+    <section class="panel" aria-label="File selection">
+        {% include "components/file_picker.html" %}
+        <div class="row mt-4">
+            <h2 id="summary" class="subheading tabular-nums" aria-live="polite" aria-atomic="true">0 files · 0 B</h2>
+            <button id="clear" class="text-link" type="button" disabled>Clear all</button>
+        </div>
+        <ul id="files" aria-labelledby="summary"></ul>
+        <p id="no-files" class="small py-4 text-center">No files selected yet.</p>
+        <template id="file-template">{% include "components/file.html" %}</template>
+        <div class="row wrap border-t border-line pt-5">
+            <p class="small flex-1">Pairing arrives in Phase 3. You can preview the connection steps now.</p>
+            {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" %}
+        </div>
+    </section>
+    <noscript>Enable JavaScript to manage your selection.</noscript>
+</div>
+<dialog id="connect" aria-labelledby="connect-title" aria-describedby="connect-info">
+    <div class="dialog-body">
+        {% include "components/dialog_heading.html" with id="connect-title" heading="Connect a device" %}
+        <p class="status">Design preview · Phase 3</p>
+        <p id="connect-info">Pairing is unavailable. No code will be sent or checked.</p>
+        {% include "components/code_entry.html" %}
+        <a class="text-link" href="{% url 'core:preview' %}#pairing" target="_blank" rel="noopener">Explore pairing states in a new tab {% include "components/icon.html" with name="arrow" %}</a>
+    </div>
+</dialog>
+{% endblock %}

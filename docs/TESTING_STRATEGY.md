@@ -1,6 +1,45 @@
 # Testing strategy
 
+## Phase 2 interface
+
+Use the local checkout, existing private configuration and PostgreSQL service. Stop the CSS watcher before testing. Check `test_flick_share_db` is the project's reserved test database using the identity check in the [foundation section](#phase-1-foundation). Never reuse another database for testing.
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\Vanni\Desktop\Projects\flick_share'
+npm.cmd run build
+.\.venv\Scripts\python.exe manage.py check
+npm.cmd test
+.\.venv\Scripts\python.exe manage.py test --keepdb
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Expect successful compilation, zero local system issues, ten Node tests and fourteen Django tests. `--keepdb` preserves the isolated test database. If another Flick Share server is already running on port 8000, use it. Otherwise the last command starts [the app](http://127.0.0.1:8000/). Stop only the server you started with Ctrl+C.
+
+The six Django and two CSS tests from Phase 1 remain intact. `core/test_ui.py` checks seven read-only views, shared navigation and headings, links, assets, preview separation, theme script placement and error responses. `tests/ui.test.cjs` tests file metadata, quantities, totals, theme precedence, storage synchronization, persistence and failure using the built-in Node test runner. These tests do not launch browsers.
+
+### Browser review
+
+1. Visit [all seven routes](../README.md#explore-the-interface) in Chrome and Edge. In DevTools, open Console and Network. Confirm no unexpected errors, failed resources or third-party requests. Try the two home actions, all desktop links, then More on mobile. Check the current section indicator, back navigation and the Privacy link.
+2. Tab from the page start. The skip link should appear and Enter should move to main. Open the appearance dialog by keyboard. Tab inside, press Escape and confirm focus returns. Check the mobile More and Connect Device dialogs similarly. Test zoom, touch and a screen reader where available. Enable reduced motion and verify transitions are disabled.
+3. In Send select multiple harmless files and then add another. Drop files from desktop. Check names, type, sizes, total count, zero-byte files, long names, removal and clearing. Files accumulate even when names repeat. Totals sum raw bytes before decimal formatting. No selected file should generate an upload or metadata request. Reload or leave and return to confirm the list clears. Connect Device must clearly indicate Phase 3. Never enter a real code.
+4. In Settings switch between Light, Dark and System. Reload and change pages. Change the OS preference in System and verify the page follows it. Check the header switcher and a second tab. With site storage denied expect a page-only change. Only `flick-share.theme` should be written to LocalStorage. Confirm other settings are disabled.
+5. Ensure Receive has no usable code and History has no sample record. Use Preview's menu, arrows and browser Back for all 16 examples. Confirm the sample label stays clear, progress is static and operational controls are disabled. Help should explain available and planned behavior separately.
+
+### Responsive and visual evidence
+
+The Phase 2 run used temporary headless Chrome and Edge profiles against a loopback Django server. At 320×640, 375×812, 390×844, 430×932, 768×1024, 1024×768, 1280×900, 1440×900, 1920×1080 and landscape 844×390, each page was checked in both themes. Repeat with DevTools and watch for horizontal scrolling, clipped controls, overlap, missing images, unusable navigation and focus hidden under the bottom bar. Inspect the temporary status messages and the narrowest preview states.
+
+The browser runs used the browser debugging protocol to check actual dimensions, controls, local requests, console messages, images, accessible names, reduced-motion styling, focus movement and theme behavior. The tests intercepted the native chooser and supplied temporary text files, then used a synthetic drop with long and HTML-like names. The desktop file manager and physical touch picker still need human review. Initial automation omitted the Enter character and lost a Unicode separator in the Windows shell. Corrected input and string encoding passed on both browsers. No application security control was relaxed.
+
+Local Chrome evidence lives in the ignored `artifacts/phase2/` directory. Files are `home-light.png`, `home-dark.png`, `mobile-home.png`, `mobile-send.png`, `receive.png`, `settings.png`, `settings-dark.png` and `history.png`. Mobile captures are emulated viewports.
+
+### Physical phone layout check
+
+Keep the current debug server on loopback while credentials and database privileges remain unresolved. On a separately approved, access-controlled HTTPS test origin on a trusted private network, join the same network, open that origin on Android Chrome and iPhone Safari and repeat the walkthrough above. Check both orientations, safe areas, keyboard visibility, the OS picker, long lists, scrolling and device theme changes. Test only non-sensitive files. Do not widen host allowlists, expose the debug server, bypass TLS warnings or disable firewalls or CSRF. Without a suitable test origin, leave the phone check pending.
+
 ## Phase 1 foundation
+
+The following records Phase 1 at `dcc5697`. Test counts and the home page have since changed.
 
 Use the existing trusted Windows checkout and private local settings. Stop the optional CSS watcher before testing. Never display the environment files. The [README](../README.md#run-locally-on-windows) covers prerequisites.
 

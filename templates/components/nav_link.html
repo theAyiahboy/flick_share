@@ -1,0 +1,3 @@
+<a href="{% url 'core:'|add:route %}" class="nav-link"{% if current == route %} aria-current="page"{% endif %}>
+    {% include "components/icon.html" with name=icon %}{{ label }}
+</a>

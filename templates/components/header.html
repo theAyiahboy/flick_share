@@ -1,11 +1,31 @@
-{% load static %}
-<header class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-10 sm:py-8">
-    <a href="{% url 'core:home' %}" class="inline-flex min-h-11 items-center gap-2 rounded-lg text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-700">
-        <img src="{% static 'icons/flick.svg' %}" width="36" height="36" alt="">
-        Flick Share
-    </a>
-    <span class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-600">
-        <span aria-hidden="true" class="size-2 rounded-full bg-indigo-500 ring-4 ring-indigo-100"></span>
-        In development
-    </span>
+<header class="masthead">
+    <div class="shell topbar">
+        {% include "components/brand.html" %}
+        {% include "components/navigation.html" %}
+        <div class="flex items-center gap-1">
+            <div class="utility-links">
+                {% include "components/nav_link.html" with route="settings" icon="settings" label="Settings" %}
+                {% include "components/nav_link.html" with route="help" icon="help" label="Help" %}
+            </div>
+            <button class="icon-button theme-button" type="button" aria-haspopup="dialog" data-open="appearance" aria-label="Change theme">
+                {% include "components/icon.html" with name="sun" class="light-icon" %}
+                {% include "components/icon.html" with name="moon" class="dark-icon" %}
+            </button>
+        </div>
+    </div>
 </header>
+<dialog id="appearance" aria-labelledby="appearance-heading">
+    <div class="dialog-body">
+        {% include "components/dialog_heading.html" with heading="Appearance" id="appearance-heading" %}
+        {% include "components/theme_switcher.html" with group="quick-theme" %}
+    </div>
+</dialog>
+<dialog id="more" aria-labelledby="more-heading">
+    <div class="dialog-body">
+        {% include "components/dialog_heading.html" with heading="More" id="more-heading" %}
+        <nav class="grid gap-1" aria-label="More destinations">
+            {% include "components/nav_link.html" with route="settings" icon="settings" label="Settings" %}
+            {% include "components/nav_link.html" with route="help" icon="help" label="Help" %}
+        </nav>
+    </div>
+</dialog>

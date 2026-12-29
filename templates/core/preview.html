@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Design preview · Flick Share{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/preview.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="page preview">
+    {% include "components/page_title.html" with title="Design preview" description="Explore the planned experience. No devices are connected and no files are moving." %}
+    <div class="row scene-control">
+        <button class="icon-button" type="button" id="previous" aria-label="Previous preview">{% include "components/icon.html" with name="back" %}</button>
+        <select aria-label="Preview state" id="scene">
+            <option value="pairing">Enter a pairing code</option>
+            <option value="pending">Waiting for a device</option>
+            <option value="invalid">Invalid code</option>
+            <option value="expired">Expired session</option>
+            <option value="offline">Connection failure</option>
+            <option value="connected">Connected device</option>
+            <option value="motion">Motion permission</option>
+            <option value="ready">Shake ready</option>
+            <option value="unsupported">Motion unavailable</option>
+            <option value="incoming">Incoming transfer</option>
+            <option value="progress">Transfer progress</option>
+            <option value="complete">Transfer complete</option>
+            <option value="failed">Transfer failed</option>
+            <option value="cancelled">Transfer cancelled</option>
+            <option value="interrupted">Transfer interrupted</option>
+            <option value="history">History entry</option>
+        </select>
+        <button class="icon-button" type="button" id="next" aria-label="Next preview">{% include "components/icon.html" with name="arrow" %}</button>
+    </div>
+    <div class="panel">
+        <p class="status warning mb-4">Design preview · Sample data only</p>
+        <h2 id="scene-heading" class="mb-5" aria-live="polite">Enter a pairing code</h2>
+        <section data-scene="pairing" class="flow" aria-labelledby="scene-heading">
+            {% include "components/code_entry.html" %}
+        </section>
+        <section data-scene="pending" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/empty.html" with icon="link" heading="Pairing pending" description="Keep both tabs open while the other device joins." %}
+            {% include "components/action.html" with label="Cancel pairing" variant="secondary" %}
+        </section>
+        <section data-scene="invalid" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/error.html" with heading="Code not recognized" description="Check the characters on the receiving screen and try again." %}
+        </section>
+        <section data-scene="expired" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/error.html" with heading="This invitation expired" description="Ask the receiver to start a new session and share the new code privately." %}
+        </section>
+        <section data-scene="offline" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/error.html" with heading="Couldn’t connect" description="Check internet access on both devices. A restricted network may prevent a direct connection." %}
+        </section>
+        <section data-scene="connected" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/device.html" with name="Sample laptop" type="Computer" state="Connected · Preview" icon="monitor" %}
+            <p class="small">Connection quality unavailable</p>
+            <h3>Selected files</h3>
+            {% include "components/sample_files.html" %}
+            <div class="actions">{% include "components/action.html" with label="Disconnect" variant="secondary" %}{% include "components/action.html" with label="Send" icon="send" %}</div>
+        </section>
+        <section data-scene="motion" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/shake.html" with heading="Enable shake to send?" description="After you choose files and connect, tap Enable motion. Allow motion access if prompted. Keep this tab open and shake once to request a transfer." %}
+            {% include "components/sensitivity.html" %}
+            <div class="actions">{% include "components/action.html" with label="Enable motion" icon="shake" %}{% include "components/action.html" with label="Send manually" variant="secondary" %}</div>
+        </section>
+        <section data-scene="ready" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/shake.html" with heading="Ready for a shake" description="With the phone unlocked and the page visible, shake once or tap Send. The receiver will be asked to accept." %}
+            <div class="actions">{% include "components/action.html" with label="Turn off motion" variant="secondary" %}{% include "components/action.html" with label="Send" icon="send" %}</div>
+        </section>
+        <section data-scene="unsupported" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/shake.html" with heading="Use manual sending" description="This browser didn’t provide motion data. If access is blocked or unsupported, you can still use Send." %}
+            {% include "components/action.html" with label="Send manually" icon="send" %}
+        </section>
+        <section data-scene="incoming" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/device.html" with name="Sample phone" type="Phone" state="Offer · Preview" icon="phone" %}
+            <h3>2 files · 8 MB</h3>
+            {% include "components/sample_files.html" %}
+            {% include "components/note.html" with icon="shield" message="Only accept files from a sender you recognize. Check the file names and sizes first." %}
+            <div class="actions">{% include "components/action.html" with label="Reject" variant="secondary" %}{% include "components/action.html" with label="Accept" icon="check" %}</div>
+        </section>
+        <section data-scene="progress" class="flow" aria-labelledby="scene-heading" hidden>
+            <div class="row"><h3>Sending Field notes.pdf</h3><strong>75%</strong></div>
+            {% include "components/progress.html" with label="Overall progress" value=75 %}
+            <div class="row small wrap"><span>6 MB of 8 MB</span><span>1 MB/s · 2 seconds left</span></div>
+            <ul>
+                {% include "components/file.html" with filename="Coast.jpg" detail="4 MB of 4 MB · 100%" progress=100 kind="picture" %}
+                {% include "components/file.html" with filename="Field notes.pdf" detail="2 MB of 4 MB · 50%" progress=50 %}
+            </ul>
+            {% include "components/action.html" with label="Cancel transfer" variant="secondary" %}
+        </section>
+        <section data-scene="complete" class="flow" aria-labelledby="scene-heading" hidden>
+            <p class="status good">{% include "components/icon.html" with name="shield" %}Sample result · Integrity verified</p>
+            <h3>2 files received · 8 MB in 8 seconds</h3>
+            {% include "components/sample_files.html" with download=True %}
+            <div class="actions">{% include "components/action.html" with route="core:send" label="Send again" icon="send" %}{% include "components/action.html" with route="core:home" label="Return home" variant="secondary" %}</div>
+        </section>
+        <section data-scene="failed" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/error.html" with heading="Integrity check failed" description="The received file didn’t match the original. Discard the incomplete copy and request a new transfer." %}
+        </section>
+        <section data-scene="cancelled" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/empty.html" with heading="Sending stopped" icon="x" description="The transfer was cancelled. Incomplete files are unavailable." %}
+            {% include "components/action.html" with route="core:send" label="Back to Send" %}
+        </section>
+        <section data-scene="interrupted" class="flow" aria-labelledby="scene-heading" hidden>
+            {% include "components/error.html" with heading="Connection lost" description="Keep both tabs open. Reconnect and send again if needed. No transfer was confirmed." %}
+        </section>
+        <section data-scene="history" class="flow" aria-labelledby="scene-heading" hidden>
+            <p class="small">Example only. This record is never added to History.</p>
+            <ul>{% include "components/history_item.html" with filename="Coast.jpg" size="4 MB" direction="Received" stamp="2026-01-12T12:10:00Z" date="12 Jan 2026 · 12:10 UTC" result="Verified" %}</ul>
+            {% include "components/action.html" with label="Clear history" variant="secondary" icon="trash" %}
+        </section>
+    </div>
+    <a class="text-link mt-4" href="{% url 'core:home' %}">{% include "components/icon.html" with name="back" %}Return home</a>
+</div>
+{% endblock %}

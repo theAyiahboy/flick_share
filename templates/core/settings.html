@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Settings · Flick Share{% endblock %}
+{% block content %}
+<div class="page">
+    {% include "components/page_title.html" with title="Settings" description="Only your theme is saved in this browser." %}
+    <section class="panel flow">
+        <h2>Appearance</h2>
+        {% include "components/theme_switcher.html" with group="settings-theme" %}
+    </section>
+    <section class="panel flow mt-5">
+        <div class="row wrap"><h2>Device &amp; sharing</h2><span class="status">Coming soon</span></div>
+        <label class="field">Device display name<input type="text" value="This device" disabled></label>
+        <label class="preference"><input type="checkbox" disabled>Enable shake to send</label>
+        {% include "components/sensitivity.html" %}
+        <div class="row wrap">
+            <label class="preference"><input type="checkbox" disabled>Keep local history</label>
+            {% include "components/action.html" with label="Clear history" variant="secondary" icon="trash" %}
+        </div>
+    </section>
+    {% include "components/note.html" with icon="shield" message="These preferences are previews. No motion permission is requested and no transfer history is stored." %}
+    <a class="text-link" href="{% url 'core:help' %}#privacy">Privacy details {% include "components/icon.html" with name="arrow" %}</a>
+</div>
+{% endblock %}

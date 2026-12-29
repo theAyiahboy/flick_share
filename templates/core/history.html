@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}History · Flick Share{% endblock %}
+{% block content %}
+<div class="page">
+    {% include "components/page_title.html" with title="Transfer history" description="Optional history will be saved only in this browser." %}
+    <section class="panel">
+        {% include "components/empty.html" with icon="history" heading="No transfers yet" description="History is off. Selecting files won’t create a record. You’ll be able to opt in when history becomes available." %}
+        <div class="row wrap border-t border-line pt-5">
+            <a class="text-link" href="{% url 'core:preview' %}#history">Preview history {% include "components/icon.html" with name="arrow" %}</a>
+            {% include "components/action.html" with variant="secondary" label="Clear history" icon="trash" %}
+        </div>
+    </section>
+    {% include "components/note.html" with message="History will list file details and results only. Clearing it won’t delete downloaded files." %}
+</div>
+{% endblock %}

@@ -4,7 +4,7 @@
 
 Flick Share aims to move files between two browsers without accounts, cables or permanent cloud storage. The first journey pairs a phone with a laptop, then lets the sender tap **Send** or deliberately shake the phone. The recipient chooses whether to accept.
 
-**Phase 1 · Application foundation · 29 December 2026.** Django serves a branded development page at `/`. It uses a shared layout, local assets and compiled Tailwind CSS. Pairing, file transfers and shake detection are future features. The [progress tracker](docs/PROJECT_PROGRESS.md) records the checks and remaining approvals.
+**Phase 2 · UI and local file selection · 29 December 2026.** Try the file picker or drag files onto Send, change the theme and explore the planned screens. Only file metadata is displayed. No device pairing, transfer, motion input or history recording is active. See [project progress](docs/PROJECT_PROGRESS.md).
 
 > **Security action required.** The tracked `.env.example` at `14ae569` contains credentials matching the local configuration at inspection. Do not copy, print or distribute it. The configured local database role also has superuser privileges. Keep development on loopback. See [incident and recovery](docs/SECURITY_AND_PRIVACY.md#phase-0-finding).
 
@@ -18,40 +18,54 @@ npm.cmd run build
 .\.venv\Scripts\python.exe -B manage.py runserver 127.0.0.1:8000
 ```
 
-Open [Flick Share locally](http://127.0.0.1:8000/) and expect “Select. Shake. Share.” and an “In development” notice. Use Ctrl+C to stop Django. For live CSS rebuilding, run `npm.cmd run watch` in another terminal while editing templates. Django is the only web server.
+Open [Flick Share locally](http://127.0.0.1:8000/) and try the Send and Receive actions. Use Ctrl+C to stop Django. For live CSS rebuilding, run `npm.cmd run watch` in another terminal while editing templates. Django is the only web server.
 
 ### Setting up another checkout
 
-1. Start from the complete Phase 1 working tree, including both npm manifests. These were already untracked at onboarding and must be included in a future approved commit.
+1. Start from the complete working tree, including both npm manifests. Both manifests were tracked at the Phase 2 baseline, `dcc5697`.
 2. In a fresh checkout use `py -3.14 -m venv .venv`, `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` and `npm.cmd ci`. Skip these steps when dependencies are already installed.
 3. Provision a local PostgreSQL database and scoped role. Supply a fresh `SECRET_KEY`, local-only `DEBUG` and `ALLOWED_HOSTS`, and `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DB_PORT` privately. The project uses `flick_share_db` and `flick_share_user` locally. Use `localhost,127.0.0.1` for loopback hosts and enable debug only for local development. Never reuse the tracked example's credentials.
 4. Confirm the database target before initialization. Inspect `manage.py showmigrations --list` using the virtual environment. On a newly provisioned development database only, review the migration plan and apply approved migrations before running the commands above. The verified local database already has all 18 Django migrations.
+
+## Explore the interface
+
+| Page | What to try |
+| --- | --- |
+| [Home](http://127.0.0.1:8000/) | Open Send or Receive, read about the planned workflow and follow Help. |
+| [Send](http://127.0.0.1:8000/send/) | Choose or drop multiple files, check names, types and decimal sizes, remove or clear. Connect Device opens an explanatory dialog. |
+| [Receive](http://127.0.0.1:8000/receive/) | Review the intended pairing steps. No usable code, listening session or scannable QR exists. |
+| [History](http://127.0.0.1:8000/history/) | Review the empty state. No entries are saved. |
+| [Settings](http://127.0.0.1:8000/settings/) | Choose Light, Dark or System. Other preferences are disabled. |
+| [Help](http://127.0.0.1:8000/help/) | Open instructions, troubleshooting and privacy details. |
+| [Design preview](http://127.0.0.1:8000/preview/) | Browse 16 labeled examples, including motion, offers, transfer results and failures. No example represents real activity. |
+
+On narrow screens the bottom bar keeps Send and Receive visible. **More** opens Settings and Help. The header appearance button works on every page. Leaving Send clears the selection. Only the theme preference is persisted, when browser storage is available.
 
 ## What is here
 
 | Path | Current role |
 | --- | --- |
 | `manage.py`, `config/` | Django configuration, project URLs, WSGI and ASGI. Existing Django admin remains at `/admin/`. |
-| `core/urls.py`, `core/views.py` | Named route `core:home` renders the development page for GET and HEAD without a database query. |
-| `templates/` | `base.html` provides the document, title and content blocks, stylesheet and skip link. `components/header.html` and `core/home.html` provide the shared header and first page. |
-| `assets/css/input.css`, `static/` | Tailwind v4 scans the project templates and builds `static/css/app.css`. Local SVGs are source assets. Generated CSS and collected `staticfiles/` are ignored by Git. |
+| `core/urls.py`, `core/views.py` | Read-only Django routes for the six main pages and the preview. No database queries on these pages. |
+| `templates/` | Shared page layout, accessible navigation, components, design previews and error templates. |
+| `assets/css/input.css`, `static/` | Tailwind v4 scans templates and JavaScript and builds `static/css/app.css`. Local SVGs and vanilla JavaScript are source assets. Generated CSS and collected `staticfiles/` are ignored by Git. |
 | `package.json`, `package-lock.json` | Existing Tailwind CSS and CLI locked at 4.3.5. Build, watch and CSS test scripts use the local installation. |
 | `requirements.txt` | Seven pinned packages, including Django 6.1.4, Psycopg 3.3.11 and python-dotenv 1.2.5. |
-| `core/tests.py`, `tests/css.test.cjs` | Django route, template, CSRF, static, PostgreSQL and Node CSS checks. |
+| `core/tests.py`, `core/test_ui.py`, `tests/*.test.cjs` | Django and PostgreSQL checks, CSS build tests and browser logic tests using Node. |
 | `pairing/`, `signaling/` | Registered Django app scaffolds. No product models, migrations or endpoints yet. |
 
 The [Phase 0 inspection](docs/PROJECT_PROGRESS.md#automated-and-inspection-evidence) records the original scaffold at `14ae569`. The three project apps had empty migration packages and no implemented views or tests. Only admin was routed. Shared templates, static assets and the CSS pipeline arrived in Phase 1.
 
-## Verify the foundation
+## Verify Phase 2
 
-Stop the watcher before running the build tests. Confirm Django's separate test database is reserved for this project before reusing it. The [verification guide](docs/TESTING_STRATEGY.md#phase-1-foundation) includes database checks and expected results.
+Stop the watcher before running the build tests. Confirm Django's separate test database is reserved for this project before reusing it. The [verification guide](docs/TESTING_STRATEGY.md#phase-2-interface) includes database checks and expected results.
 
 ```powershell
 npm.cmd test
 .\.venv\Scripts\python.exe -B manage.py test --keepdb --verbosity 2
 ```
 
-Expect two CSS tests and six Django tests. The PostgreSQL test uses `test_flick_share_db`. The development server and tests do not establish production readiness.
+Expect ten Node tests and fourteen Django tests. The PostgreSQL test uses `test_flick_share_db`. The development server and tests do not establish production readiness.
 
 ## Project guide
 
@@ -62,4 +76,4 @@ Expect two CSS tests and six Django tests. The PostgreSQL test uses `test_flick_
 | Safeguards | [Security and privacy](docs/SECURITY_AND_PRIVACY.md) and [testing strategy](docs/TESTING_STRATEGY.md) |
 | Delivery | [Engineering rules](AGENTS.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [project progress](docs/PROJECT_PROGRESS.md) |
 
-Each phase needs explicit human approval. Phase 2 has not started.
+Each phase needs explicit human approval. Phase 3 has not started.

@@ -1,0 +1,10 @@
+<footer class="site-footer">
+    <div class="shell flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <span class="inline-flex items-center gap-2">{% include "components/icon.html" with name="shield" %}Your files stay on this device.</span>
+        <div class="flex items-center gap-5">
+            <a href="{% url 'core:help' %}#privacy">Privacy</a>
+            <a href="{% url 'core:help' %}">Help</a>
+            <a href="{% url 'core:preview' %}">Design preview</a>
+        </div>
+    </div>
+</footer>

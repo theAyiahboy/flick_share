@@ -1,0 +1,9 @@
+<fieldset data-theme-group>
+    <legend class="sr-only">Color theme</legend>
+    <div class="theme-options">
+        <label><input type="radio" name="{{ group }}" value="light">{% include "components/icon.html" with name="sun" %}Light</label>
+        <label><input type="radio" name="{{ group }}" value="dark">{% include "components/icon.html" with name="moon" %}Dark</label>
+        <label><input type="radio" name="{{ group }}" value="system" checked>{% include "components/icon.html" with name="monitor" %}System</label>
+    </div>
+    <p class="small mt-3" role="status" data-theme-note>System follows your device’s appearance.</p>
+</fieldset>

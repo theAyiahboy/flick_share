@@ -2,7 +2,7 @@
 
 ## Phase 0 finding
 
-**Open · credential exposure · 29 December 2026.** The tracked `.env.example` at `14ae569` contains nonempty `SECRET_KEY` and `DB_PASSWORD` entries matching both the private file and effective Django settings. The local `origin/main` reference points to the same commit. `.env` itself is ignored and untracked. A targeted scan covered the one locally reachable commit and both local npm manifests. It cannot establish remote visibility, access, reuse, absence of other secrets or misuse.
+**Open · credential exposure · 29 December 2026.** The tracked `.env.example` at `14ae569` contains nonempty `SECRET_KEY` and `DB_PASSWORD` entries matching both the private file and effective Django settings. At onboarding the local `origin/main` reference pointed to that commit. `.env` itself is ignored and untracked. A targeted scan covered the one locally reachable commit and both local npm manifests. It cannot establish remote visibility, access, reuse, absence of other secrets or misuse.
 
 The owner acknowledged this risk and approved Phase 0 closure on 29 December 2026. Remediation remains open. Treat both credentials as exposed. Do not copy this example or display its contents. Phase 0 did not rotate credentials, edit the template or rewrite history.
 
@@ -19,9 +19,17 @@ A read-only check on 29 December 2026 found that the local application role has 
 
 During separately approved remediation, review ownership and required grants, plan a non-superuser runtime role, separate test or administrative privileges and verify the application after rotation. Keep the existing finding open until retirement and access controls have evidence.
 
+## Phase 2 recheck · 29 December 2026
+
+**All three prior findings remain open.** Boolean comparisons confirmed both example credentials still match the active configuration. The tracked example remains in the history of `dcc5697`. The local database role still reports superuser and database creation privileges. The deployment check still reports the six diagnostics below. Promptly rotate both exposed values and move to a least-privilege runtime role in separately authorized work. No secrets, authentication, privileges or history were changed in this phase.
+
+The UI renders names as isolated text, strips direction overrides and derives file icons from a small allowlist. File objects are used for metadata only. The picker resets after selection. The browser never sends a selected file, its name or its size to a server. Names remain visible to anyone viewing the screen until cleared or the page is left. Use non-sensitive files when taking screenshots. The only application storage key is `flick-share.theme`. No telemetry, remote fonts, QR generator or sensor request is installed.
+
+The pairing input is an unsubmitted demonstration. Never enter real credentials. The isolated example route labels all sample states. SVGs, styles and JavaScript are served locally. Testing found no unexpected page requests. Future transfer phases must independently validate metadata received from peers and enforce authorization.
+
 ## Current controls and gaps
 
-Environment loading and Django security, CSRF and clickjacking middleware are present. The Phase 1 home view accepts GET and HEAD. Tests cover method rejection and Django's CSRF rejection for an unsafe request without a token. Pairing and signaling endpoints do not exist yet. The local `check --deploy` failed with `mail.E001` for the console backend. It also reported missing HSTS (`W004`), HTTPS redirect (`W008`), secure session and CSRF cookies (`W012`, `W016`) and active debug mode (`W018`). No production settings were tested.
+Environment loading and Django security, CSRF and clickjacking middleware are present. All seven public UI views accept GET and HEAD. Tests cover method rejection and Django's CSRF rejection for an unsafe request without a token. Pairing and signaling endpoints do not exist yet. The local `check --deploy` failed with `mail.E001` for the console backend. It also reported missing HSTS (`W004`), HTTPS redirect (`W008`), secure session and CSRF cookies (`W012`, `W016`) and active debug mode (`W018`). No production settings were tested.
 
 ## Pairing and access
 

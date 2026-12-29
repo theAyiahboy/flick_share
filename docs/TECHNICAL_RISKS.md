@@ -2,6 +2,14 @@
 
 **Phase 0 review · 29 December 2026.** The proposed architecture has a plausible path to a two-browser MVP. No device, network, scale or production claim has been verified. The owner acknowledged [credential exposure](SECURITY_AND_PRIVACY.md#phase-0-finding) at Phase 0 closure and deferred remediation. The remaining items are design risks and decision points.
 
+## Phase 2 observations
+
+- The local interface passed Chromium-based desktop checks. iOS Safari, Android touch, native picker variations, screen readers and WebRTC remain unverified. Browser emulation cannot resolve these risks.
+- Application JavaScript handles metadata only. Many thousands of rows could still tax the DOM. Before enabling real sends, measure selection responsiveness, impose tested limits and decide how long file handles may remain available. The current UI discards the selection when leaving Send.
+- Browser storage may be denied. Theme changes then last for the current page only. No history fallback or tracking is added.
+- The build grew from 10,435 to 20,307 bytes of minified CSS to cover navigation, themes, components and seven routes. All static project assets together total 41,128 bytes before transport compression. Local scripts and SVGs avoid additional providers. Measure transfer behavior independently using the [Phase 5 and 9 plan](DEVELOPMENT_ROADMAP.md).
+- [Security findings](SECURITY_AND_PRIVACY.md#current-controls-and-gaps) still apply. Keep development on loopback and address the exposed credentials, elevated role and production settings before wider testing.
+
 ## Browser and transfer constraints
 
 | Risk | Proposed mitigation | Evidence needed |

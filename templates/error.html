@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Flick Share{% endblock %}
+{% block content %}
+<div class="page text-center">
+    <p class="status">{{ code }}</p>
+    <h1 class="mt-5">{{ heading }}</h1>
+    <p class="mt-3 mb-6 text-secondary">{{ message }}</p>
+    {% include "components/action.html" with route="core:home" label="Return home" icon="back" %}
+</div>
+{% endblock %}

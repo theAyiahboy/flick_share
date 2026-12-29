@@ -1,0 +1,13 @@
+<li class="file-row">
+    <span class="file-icon">{% include "components/icon.html" with name=kind|default:"file" %}</span>
+    <div class="min-w-0 grow">
+        <bdi class="file-name" dir="auto">{{ filename }}</bdi>
+        <span class="small file-detail">{{ detail }}</span>
+        {% if progress %}{% include "components/progress.html" with value=progress label=filename %}{% endif %}
+    </div>
+    {% if not filename %}
+    <button class="icon-button" type="button" aria-label="Remove file">{% include "components/icon.html" with name="x" %}</button>
+    {% elif download %}
+    <button class="icon-button" type="button" aria-label="Download {{ filename }}" disabled>{% include "components/icon.html" with name="receive" %}</button>
+    {% endif %}
+</li>

@@ -1,0 +1,3 @@
+{% if route %}<a class="button {{ variant }}" href="{% url route %}{{ fragment }}">{% else %}<button type="button" class="button {{ variant }}"{% if dialog %} data-open="{{ dialog }}" aria-haspopup="dialog"{% else %} disabled{% endif %}>{% endif %}
+    {% if icon %}{% include "components/icon.html" with name=icon %}{% endif %}{{ label }}
+{% if route %}</a>{% else %}</button>{% endif %}

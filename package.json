@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --minify",
     "watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --watch",
-    "test": "npm run build && node --test tests/css.test.cjs"
+    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs"
   },
   "repository": {
     "type": "git",

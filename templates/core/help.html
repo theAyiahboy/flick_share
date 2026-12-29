@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Help · Flick Share{% endblock %}
+{% block content %}
+<div class="page">
+    {% include "components/page_title.html" with title="Help & troubleshooting" description="Start with what’s available today, then explore how sharing will work." %}
+    <section class="panel topics" aria-label="Frequently asked questions">
+        <details open>
+            <summary>What can I do today?</summary>
+            <p>Open <a href="{% url 'core:send' %}">Send</a> to choose files, check sizes and remove items. Change the theme in Settings. The <a href="{% url 'core:preview' %}">design preview</a> shows sample screens. Pairing, motion and transfers aren’t active yet.</p>
+        </details>
+        <details>
+            <summary>How will I send and receive files?</summary>
+            <p>Open Receive on the destination and Send on the other device. Connect the two browsers, select files and tap Send. The recipient will review the offer before any file data moves. Save files after verification.</p>
+        </details>
+        <details>
+            <summary>How will QR and manual pairing work?</summary>
+            <p>Use your phone camera to scan the QR code on the receiving screen, or enter its temporary code on the sending device. Keep invitations private. If a code expires, start a new session. There are no working codes in this preview.</p>
+        </details>
+        <details id="motion">
+            <summary>Will I need to shake my phone?</summary>
+            <p>No. Manual Send is planned for all supported devices. On supported phones you’ll be able to enable motion after connecting and selecting files. Grant permission only if you want to use it. Keep the phone unlocked and the page visible. A shake will offer the files for review.</p>
+        </details>
+        <details>
+            <summary>Which browsers will work?</summary>
+            <p>Try a current Chrome, Edge or Safari browser. Support for WebRTC and motion varies by browser and device. Motion may require HTTPS and an explicit permission prompt, especially on iPhone. The preview never requests motion access.</p>
+        </details>
+        <details>
+            <summary>Do I need Wi-Fi or the internet?</summary>
+            <p>The planned service needs access to the site for pairing and connection setup. Sharing a Wi-Fi network can help a direct connection, but isn’t required or a guarantee. Different networks may need a relay, which may be unavailable. Speeds will vary.</p>
+        </details>
+        <details id="privacy">
+            <summary>What stays on my device?</summary>
+            <p>Today the Send page displays names, sizes and types locally. It doesn’t read or upload file contents. Reload or leave the page to clear your list. Only the theme preference is stored. History is off.</p>
+            <p>Future connections will use temporary pairing and network information on the server. File contents are intended to travel through an encrypted browser channel, directly or through an optional relay. Verify who you’re sharing with before accepting files.</p>
+        </details>
+        <details id="troubleshooting">
+            <summary>Why can’t I connect?</summary>
+            <p>Pairing is still in development. Once available, keep both tabs open, check internet access and use a fresh code. If the network blocks a connection, try another trusted network. Never disable your firewall or browser protections to connect.</p>
+        </details>
+    </section>
+</div>
+{% endblock %}

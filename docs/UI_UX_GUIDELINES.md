@@ -1,31 +1,41 @@
 # UI and UX guidelines
 
-**Design direction for Phase 2 onward.** No interface or browser behavior was implemented in Phase 0. The proposed screens are states within a small set of Django pages. These names describe user tasks and do not reserve routes.
+**Phase 2 · 29 December 2026.** The [six main routes and design preview](../README.md#explore-the-interface) are implemented. Device pairing, transfer, history recording and motion remain future work. The inventory below describes how the finished product should behave.
 
-## Identity and layout
+## Implemented design system
 
-Use the Flick Share wordmark with **Select. Shake. Share.** on the home page. A simple pair of offset file shapes can suggest movement between two devices. Repeat that motif in the connection indicator, with a text label for every state. Keep attention on the selected files and the next decision.
+The two-tone Flick Share wordmark uses a locally drawn paper plane with two trailing strokes. The same icon is the favicon. The home illustration carries files from a phone to a laptop. The receiver and motion screens use separate small illustrations. All assets are local SVGs with no font requests or tracking.
 
-- Start with one column, 16 px page padding and a 4/8 px spacing scale. Keep the primary action within thumb reach without hiding content, keyboard focus or device safe areas. Aim for touch targets at least 44 × 44 CSS pixels.
-- On wider screens, put the QR invitation beside the code and instructions. During transfer, give the file list the larger column and keep peer identity, status and actions together. Use whitespace and dividers before adding cards.
-- Prefer a system sans-serif stack, a 16 px body with roughly 1.5 line height and short, prominent headings. Use tabular numerals for codes and byte counts. Wrap long labels safely and preserve file extensions. Do not load external fonts by default.
-- Use brief transitions to explain a state change. Honor reduced motion by removing movement and retaining visible status text. Avoid decorative animation loops, simulated progress, gradients that obscure text, glass panels, invented metrics and testimonials.
+- The Tailwind v4 theme in `assets/css/input.css` defines a local Inter, Segoe UI and system font stack, 24 px panel corners, 14 px control corners and 48 px control height at the default root size. Icon buttons are 44 px. The standard icon is 20 px. Visible focus uses a 3 px outline with offset. Use the existing utility spacing scale and shared shell before adding bespoke dimensions.
+- The maximum shell width is 1,136 px. Task pages are capped at 688 px with 16 px minimum gutters. At 48 rem the home and receive views switch to two columns. Below 61 rem the main navigation becomes a fixed bottom bar with Home, Send, Receive, History and More. More opens a native dialog for Settings and Help. Reserve space for the bar and device safe area. On short screens content scrolls vertically.
+- Use one h1 per page and concise subheadings. The home headline scales from 36 px on small phones to 77.6 px on large screens. Task headings range from 32 to 42.4 px. Names wrap in isolated text spans. Controls and labels must remain readable at narrow widths and zoom.
+- `assets/css/pages.css` covers home, selection, settings, history, help and preview layouts. Micro-interactions use short transitions. Reduced motion removes transitions and animations.
 
 ## Color and accessibility
 
-Use `#F8FAFC` for light surfaces and `#0F172A` for dark surfaces. Reserve primary `#6366F1` and violet `#8B5CF6` for brand accents. Keep `#22C55E` and `#EF4444` as supporting status colors. Pair meaning with words and icons.
+Semantic CSS variables feed Tailwind utility colors and component styles. The light palette uses a cool background and stronger indigo for legibility. Dark colors preserve the same hierarchy. The local `theme.js` runs before CSS to apply the chosen Light, Dark or System preference. System follows OS changes. Native radio groups in Settings and the header dialog stay synchronized. If saving fails, the current page still changes and a message explains the limitation.
 
-| Use | Proposed foreground / background | Calculated contrast |
+| Tokens | Light | Dark |
 | --- | --- | --- |
-| Primary action | `#FFFFFF` / `#4338CA` | 7.90 to 1 |
-| Light body | `#0F172A` / `#F8FAFC` | 17.06 to 1 |
-| Dark link | `#C7D2FE` / `#0F172A` | 11.97 to 1 |
-| Light success / error text | `#166534` or `#B91C1C` / `#F8FAFC` | 6.81 or 6.18 to 1 |
-| Dark success / error text | `#86EFAC` or `#FCA5A5` / `#0F172A` | 12.71 or 9.41 to 1 |
+| Page / surface / raised | `#F8F9FF` / `#FFFFFF` / `#FFFFFF` | `#0F1427` / `#181F36` / `#212941` |
+| Ink / secondary / muted | `#171933` / `#505773` / `#626886` | `#F4F5FF` / `#C1C7E0` / `#AEB6D5` |
+| Line / input border | `#E1E3F0` / `#858BA5` | `#343C58` / `#818AA8` |
+| Primary / text on primary | `#5645DD` / `#FFFFFF` | `#AFA6FF` / `#161334` |
+| Secondary action / accent text / focus | `#FFFFFF` / `#5240D5` / `#4138C3` | `#222942` / `#B6AFFF` / `#D7D2FF` |
+| Success / warning / error text | `#126340` / `#814506` / `#AD283B` | `#8DE9BF` / `#FFDA92` / `#FFACB8` |
+| Disabled ink / background | `#666C82` / `#EEF0F7` | `#B0B6CE` / `#303750` |
 
-These are relative luminance calculations for solid sRGB pairs. White on `#6366F1` measures about 4.47 to 1. Use the darker indigo above for normal white button text. Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) with at least 4.5 to 1 for normal text and 3 to 1 for large text and necessary non-text controls. Verify final themes, focus rings and interaction states in browsers.
+Solid-color relative luminance checks gave primary button text contrast of 6.38 to 1 in light mode and 8.26 to 1 in dark mode. Body text on the page measured 16.34 and 16.83 to 1. The lowest checked text pairs, including disabled controls, were 4.57 and 5.83 to 1. Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). These calculations and keyboard checks do not constitute a formal audit.
+
+## Reusable components
+
+Under `templates/components/`, `header`, `footer`, `brand`, `navigation` and `nav_link` provide orientation. `icon` reads the local symbol sprite. `action` renders a link, a dialog opener or a disabled example. Native buttons use the shared `icon-button` style. `dialog_heading` includes a labeled close action. `theme_switcher` is a native radio fieldset. `page_title`, `note`, `empty`, `error` and the shared status style communicate state in words. The base layout has a live notification region for selection feedback.
+
+`file_picker` and `file` support local selection. `code_entry` provides the explicitly unsubmitted manual input. `device`, `shake`, `sensitivity`, `sample_files`, `progress` and `history_item` represent planned flows. Display examples only in the labeled preview. Keep the actual History page empty until a later phase implements opt-in persistence.
 
 ## Screen and state inventory
+
+**Target behavior.** Today Send supports metadata selection and Settings supports appearance. Receive and pairing controls are unavailable. The preview route offers example states without any connection, real progress or saved results.
 
 | Screen | Experience and exit |
 | --- | --- |

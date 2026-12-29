@@ -1,12 +1,12 @@
 # Flick Share project progress
 
-**29 December 2026 · PHASE 1 COMPLETE — READY FOR HUMAN VERIFICATION**
+**29 December 2026 · PHASE 2 COMPLETE — READY FOR HUMAN VERIFICATION**
 
-The owner authorized Phase 1 after closing Phase 0 with the credential risk acknowledged. The Django foundation and automated checks are complete. Human verification is outstanding. Phase 2 awaits explicit approval.
+The owner authorized Phase 2 only. The application UI, local selection and theme checks are complete. Human acceptance is pending. Phase 3 requires explicit approval.
 
 [Roadmap](DEVELOPMENT_ROADMAP.md) · [Verification guide](TESTING_STRATEGY.md) · [Open finding](SECURITY_AND_PRIVACY.md#phase-0-finding)
 
-Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 2–10.
+Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 3–10.
 
 ## Phase 0 — Onboarding
 
@@ -61,7 +61,7 @@ Use `[ ]` for pending or unverified work and `[x]` only for completed work suppo
 
 ## Phase 1 — Foundation
 
-**Complete · Awaiting human verification · 29 December 2026.** The owner authorized Phase 1 only. The objective was to make the Django foundation reproducible. **Commit.** Working tree on `main`, based on `14ae569`. No Phase 1 commit.
+**Complete · Awaiting human verification · 29 December 2026.** The owner authorized Phase 1 only. The objective was to make the Django foundation reproducible. **Commit.** Phase 1 baseline `dcc5697` was present when Phase 2 started.
 
 ### Implementation and acceptance
 
@@ -82,18 +82,95 @@ Use `[ ]` for pending or unverified work and `[x]` only for completed work suppo
 | Django checks | `check --database default` found zero issues, `findstatic` found all three assets and `collectstatic --noinput --dry-run` listed 133 files. No collection directory was created. `migrate --check` and the dry-run model check found no pending changes. |
 | PostgreSQL and tests | Confirmed a local connection, separate unused test name and 18 applied development migrations. Django created `test_flick_share_db` and applied the built-in migrations there. `manage.py test --keepdb --verbosity 2` passed 6 tests on repeat and preserved the test database. No application migrations or development schema changes. |
 | HTTP and browsers | Temporary Django server returned 200 for `/`, CSS and both SVGs, 302 for `/admin/` and 404 for `/send/`. Headless Chrome at 320, 390, 768 and 1440 CSS pixels and Edge at 1024 showed no horizontal overflow and loaded both images. Verified keyboard skip navigation in both browsers. An initial cropped preview was superseded by measured viewports. Temporary servers stopped. |
-| Known issues | The [credential and database privilege findings](SECURITY_AND_PRIVACY.md#phase-1-database-privilege-review) remain open. Local `check --deploy` still exits 1 with `mail.E001` and five warnings. Both npm manifests remain untracked. No fresh install, physical-device or production validation. |
+| Known issues | The [credential and database privilege findings](SECURITY_AND_PRIVACY.md#phase-1-database-privilege-review) remain open. Local `check --deploy` still exits 1 with `mail.E001` and five warnings. Both npm manifests were untracked during the Phase 1 run and are now in `dcc5697`. No fresh install, physical-device or production validation. |
 
-No pairing, signaling, transfer or motion features were implemented. Phase 2 requires separate approval.
+No pairing, signaling, transfer or motion features were implemented. Phase 2 was subsequently authorized separately.
 
 ## Phase 2 — UI and UX
 
-**Pending · Commit unavailable.** Objective — deliver accessible screen states. Known issue — later services remain unavailable.
+**Complete · Awaiting human verification · 29 December 2026.** Objective — turn the foundation into a navigable, accessible interface while keeping unimplemented services clearly separate. **Commit.** The working tree began clean on `main` at `dcc5697`. No Phase 2 commit or push.
 
-- [ ] Build shared components, responsive navigation, 14 screen states and themes. Identify unavailable actions.
-- [ ] Automated verification — render templates and check navigation and accessible labels. Expect valid targets and no simulated live success.
-- [ ] Human verification — check phone and desktop layouts, keyboard, zoom, contrast, themes and reduced motion.
-- [ ] Accept when all states are reviewable, readable and truthful across the agreed sizes.
+**Acceptance.** All 50 requested implementation and QA items have evidence within the Phase 2 scope. Functional controls operate locally. The 16 preview states use labeled examples and disabled service actions. Phone hardware, manual screen reader review and later-phase services are outside these automated results.
+
+### Design system
+
+- [x] Brand identity established.
+- [x] Original logo implemented.
+- [x] Favicon implemented.
+- [x] Semantic color tokens established.
+- [x] Typography established.
+- [x] Spacing system established.
+- [x] Reusable components implemented.
+
+### Application screens
+
+- [x] Homepage implemented.
+- [x] Send page implemented.
+- [x] Receive page implemented.
+- [x] Pairing interface designed.
+- [x] Connected device interface designed.
+- [x] Shake-to-send interface designed.
+- [x] Incoming transfer interface designed.
+- [x] Transfer progress interface designed.
+- [x] Transfer completion interface designed.
+- [x] Transfer failure interface designed.
+- [x] History page implemented.
+- [x] Settings page implemented.
+- [x] Help page implemented.
+
+### Functional frontend features
+
+- [x] Desktop navigation functional.
+- [x] Mobile navigation functional.
+- [x] Native multi-file chooser activation and file input handling verified through browser automation.
+- [x] Multiple-file selection functional.
+- [x] Drag-and-drop event handling verified with synthetic browser drops.
+- [x] File metadata displayed safely.
+- [x] File removal functional.
+- [x] Clear-all functional.
+- [x] Total file size calculated.
+- [x] Light mode functional.
+- [x] Dark mode functional.
+- [x] System theme functional.
+- [x] Theme preference persists.
+
+### Quality assurance
+
+- [x] Responsive layouts verified using desktop browser emulation.
+- [x] Keyboard navigation verified.
+- [x] Accessibility checks performed.
+- [x] Reduced-motion behavior verified.
+- [x] Existing automated tests preserved.
+- [x] New automated tests added.
+- [x] Django system checks passed.
+- [x] PostgreSQL integration verified.
+- [x] Tailwind compilation passed.
+- [x] Static assets verified.
+- [x] Browser console reviewed.
+- [x] No unauthorized backend functionality implemented.
+- [x] No fake live transfer functionality introduced.
+- [x] No credentials exposed by the Phase 2 changes. The pre-existing exposure remains open.
+- [x] Outstanding security findings documented.
+- [x] Project documentation updated.
+- [x] Human verification instructions provided.
+
+### Phase 2 evidence
+
+| Check | Evidence |
+| --- | --- |
+| Design and navigation | The [design guide](UI_UX_GUIDELINES.md) records tokens, contrast, typography, shared components and navigation. [Route list](../README.md#explore-the-interface) includes six main pages and the isolated preview. |
+| Existing baseline | Before edits, `npm.cmd test` passed two CSS tests, `manage.py check` found zero issues and `manage.py test --keepdb` passed six tests with PostgreSQL. |
+| Build and automation | `npm.cmd run build` passed. `npm.cmd test` rebuilt CSS and passed ten Node tests. `manage.py check` returned zero issues. `manage.py test --keepdb` passed 14 Django tests including PostgreSQL on `test_flick_share_db`. All eight existing tests were preserved. No new dependencies, migrations or network services. |
+| Browser layout | Headless Chrome and Edge 159 each checked seven routes × ten viewport sizes × two themes. 280 page checks and 640 preview-state checks passed. Images loaded, reduced-motion rules applied, and no tested control clipping or horizontal overflow was detected. Local screenshots in `artifacts/phase2/` are excluded from Git. |
+| Interaction | Both browsers exercised keyboard skip and dialog focus, Escape, mobile More, appearance reload, system changes, blocked storage and Help. Browser automation intercepted picker activation and supplied 500 B and 1,500 B files. The total was 2 KB. Tests covered removal, empty files, long and HTML-like names, clearing, leaving and returning, and disabled preview actions. |
+| Browser diagnostics | No unexpected requests, missing resources, warnings or errors in final browser runs. Server requests were local GETs. The existing loopback instance returned 200 for all routes and CSS. The [test guide](TESTING_STRATEGY.md#phase-2-interface) records initial harness issues and reruns. |
+| Known issues | [Exposed credentials and superuser role](SECURITY_AND_PRIVACY.md#current-controls-and-gaps) remain unresolved. Local `check --deploy` still exits 1 with `mail.E001` and five security warnings. The app is unsuitable for public deployment. |
+
+### Human verification and approval
+
+- [ ] **Awaiting human verification.** Run the [Phase 2 walkthrough](TESTING_STRATEGY.md#browser-review). Record reviewer, date, observations and acceptance.
+- [ ] **Pending.** Review real Android and iPhone interaction, screen reader output and zoom on a suitable private test setup. Do not expose the debug server.
+- [ ] **Pending authorization.** Remediate the outstanding security findings separately. Obtain explicit approval before Phase 3.
 
 ## Phase 3 — Pairing
 

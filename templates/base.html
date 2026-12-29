@@ -6,15 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Flick Share{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'icons/flick.svg' %}">
+    <script src="{% static 'js/theme.js' %}"></script>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <script defer src="{% static 'js/app.js' %}"></script>
+    {% block scripts %}{% endblock %}
 </head>
-<body class="flex min-h-dvh flex-col bg-slate-50 font-sans text-slate-900 antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:p-3">
-        Skip to content
-    </a>
-    {% include "components/header.html" %}
-    <main id="main" tabindex="-1" class="mx-auto flex w-full max-w-6xl grow flex-col px-5 sm:px-10">
+<body class="flex min-h-dvh flex-col bg-page text-ink antialiased">
+    <a href="#main" class="skip sr-only focus:not-sr-only">Skip to content</a>
+    {% include "components/header.html" with current=request.resolver_match.url_name %}
+    <main id="main" tabindex="-1" class="grow">
         {% block content %}{% endblock %}
     </main>
+    {% include "components/footer.html" %}
+    <div class="toast" role="status" aria-atomic="true" id="notice"></div>
 </body>
 </html>

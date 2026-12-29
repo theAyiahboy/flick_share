@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Receive files · Flick Share{% endblock %}
+{% block content %}
+<div class="page">
+    {% include "components/page_title.html" with title="Receive files" description="This is where a sender will connect to your device." %}
+    <section class="panel grid items-center gap-7 md:grid-cols-2">
+        <div class="text-center">
+            <img class="mx-auto" src="{% static 'images/receive.svg' %}" width="224" height="134" alt="">
+            <h2 class="mt-3">This device</h2>
+            <p class="status mt-3">Waiting area · Preview</p>
+            <p class="small mx-auto mt-3 max-w-xs">Pairing arrives in Phase 3. This browser isn’t listening for connections.</p>
+        </div>
+        <div class="pairing-area">
+            <div class="qr-space">{% include "components/icon.html" with name="scan" %}<span>QR unavailable</span></div>
+            <p class="small mt-4">Manual pairing code</p>
+            <p class="code-slots" aria-label="Code unavailable">— — — &nbsp; — — —</p>
+        </div>
+    </section>
+    <div class="row wrap mt-6">
+        {% include "components/action.html" with route="core:home" variant="secondary" label="Return home" icon="back" %}
+        <a class="text-link" href="{% url 'core:preview' %}#pairing">Preview pairing {% include "components/icon.html" with name="arrow" %}</a>
+    </div>
+    {% include "components/note.html" with message="Once pairing is available, open Send on the other device. Scan the QR code or type the code shown here. Check the sender before accepting files." %}
+</div>
+{% endblock %}
