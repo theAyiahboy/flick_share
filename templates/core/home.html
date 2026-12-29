@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Flick Share — Select. Shake. Share.{% endblock %}
+
+{% block content %}
+    <div class="my-auto grid grid-cols-1 items-center gap-6 py-10 text-center md:grid-cols-2 md:gap-0 md:pb-24 md:text-left">
+        <div>
+            <h1 class="text-[clamp(4rem,8.5vw,7rem)] leading-none font-bold tracking-[-0.04em]">
+                Select.<br>
+                Shake.<br>
+                <span class="text-indigo-700">Share.</span>
+            </h1>
+            <p class="mx-auto mt-6 max-w-sm text-lg leading-relaxed text-balance text-slate-600 md:mx-0">
+                Browser-to-browser file sharing is coming soon.
+            </p>
+        </div>
+        <img class="mx-auto w-full max-w-72 md:max-w-none" src="{% static 'images/files.svg' %}"
+             width="500" height="460" alt="">
+    </div>
+{% endblock %}

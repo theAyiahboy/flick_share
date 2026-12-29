@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 460" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#c7d2fe"/>
+      <stop offset="1" stop-color="#ede9fe"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feDropShadow dx="2" dy="16" stdDeviation="15" flood-color="#3730a3" flood-opacity=".14"/>
+      <feDropShadow dy="3" stdDeviation="3" flood-color="#312e81" flood-opacity=".06"/>
+    </filter>
+    <clipPath id="frame">
+      <rect width="192" height="156" rx="16"/>
+    </clipPath>
+    <path id="spark" d="M0-15Q2-2 15 0Q2 2 0 15Q-2 2-15 0Q-2-2 0-15Z"/>
+  </defs>
+
+  <circle cx="253" cy="230" r="184" fill="#eef2ff"/>
+  <path d="M48 311C-25 261 160 97 344 112S522 301 226 359Q113 379 70 345"
+        stroke="#a5b4fc" stroke-width="2.5" stroke-dasharray="3 10" stroke-linecap="round"/>
+  <use href="#spark" x="109" y="95" fill="#818cf8"/>
+  <use href="#spark" x="404" y="368" fill="#8b5cf6"/>
+  <circle cx="461" cy="209" r="6" fill="#a5b4fc"/>
+  <circle cx="65" cy="373" r="5" fill="#c4b5fd"/>
+
+  <g transform="translate(240 105) rotate(15 89 110)" filter="url(#shadow)">
+    <path d="M24 0h92l62 62v137q0 24-24 24H24Q0 223 0 199V24Q0 0 24 0" fill="#fff"/>
+    <path d="M116 0v43q0 19 19 19h43" fill="#ddd6fe"/>
+    <path d="M31 53h45" stroke="#8b5cf6" stroke-width="13" stroke-linecap="round"/>
+    <path d="M31 93h112M31 121h112M31 149h83" stroke="#e0e7ff" stroke-width="11" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(81 147) rotate(-13 111 104)" filter="url(#shadow)">
+    <rect width="224" height="208" rx="30" fill="#fff"/>
+    <g transform="translate(16 16)" clip-path="url(#frame)">
+      <rect width="192" height="156" fill="url(#sky)"/>
+      <circle cx="133" cy="44" r="20" fill="white"/>
+      <path d="M57 156 142 86Q153 77 164 85L200 116V160Z" fill="#a78bfa"/>
+      <path d="M-2 113 53 61Q66 49 79 61L187 160H-2Z" fill="#6366f1"/>
+      <path d="m36 77 17-16q13-12 26 0l28 26-33-10-14 10-9-13Z" fill="#e0e7ff"/>
+      <path d="M-2 131Q61 105 110 145L143 160H-2Z" fill="#4f46e5"/>
+    </g>
+  </g>
+
+  <g transform="translate(273 261) rotate(10 60 60)" filter="url(#shadow)">
+    <rect width="120" height="120" rx="32" fill="#4f46e5"/>
+    <path d="M23 52 95 24 67 97 54 65Z" fill="white" stroke="white" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M50 63 93 26 58 74 54 65Z" fill="#a5b4fc"/>
+  </g>
+</svg>

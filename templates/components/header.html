@@ -1,0 +1,11 @@
+{% load static %}
+<header class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-10 sm:py-8">
+    <a href="{% url 'core:home' %}" class="inline-flex min-h-11 items-center gap-2 rounded-lg text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-700">
+        <img src="{% static 'icons/flick.svg' %}" width="36" height="36" alt="">
+        Flick Share
+    </a>
+    <span class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-600">
+        <span aria-hidden="true" class="size-2 rounded-full bg-indigo-500 ring-4 ring-indigo-100"></span>
+        In development
+    </span>
+</header>

@@ -1,0 +1,36 @@
+# Product requirements
+
+**Flick Share · Select. Shake. Share.** This is the target product. The [tracker](PROJECT_PROGRESS.md) contains implementation evidence. No transfer feature is available at the Phase 0 baseline.
+
+## Who and why
+
+A person with files on a smartphone wants to save them on a laptop without a cable, account or permanent upload. A first-time user should be able to discover how to start, see which device is involved and understand what happens next. Support manual transfers between other compatible phones, tablets and computers in either direction by choosing the appropriate roles.
+
+## Primary journey
+
+1. On the laptop, choose **Receive Files**. See a temporary QR invitation, manual code and expiration. On the phone, open the invitation or choose **Send Files** and enter the code.
+2. Authorize exactly two devices. Show the peer label and separate waiting, pairing and connection states. Both browsers negotiate a WebRTC data channel. Show readiness only once it can carry the protocol.
+3. Choose one or more files on the phone, review the list and remove unwanted items. Tap **Send** or explicitly enable shake and shake once. Both actions offer the same reviewed selection.
+4. The laptop shows the proposed files and total. The receiver can decline without receiving bytes. Acceptance starts the transfer, and either person can cancel.
+5. Both browsers track progress. The receiver verifies reconstructed files and offers a deliberate save action. The sender receives the verification result. Optionally record local metadata, then send again on a valid connection or disconnect.
+
+## Observable acceptance requirements
+
+| ID | Capability | A reviewer must be able to see |
+| --- | --- | --- |
+| P1 | Pairing | A fresh, limited-life invitation works via QR or manual entry. An expired, replayed, throttled or already claimed invitation cannot add a participant. Either peer can explicitly end the session. |
+| P2 | Connection | Waiting, negotiating, ready, temporarily disconnected, failed and closed states reflect the actual connection. A network failure offers a safe retry or a fresh session and a troubleshooting link. |
+| P3 | Selection | File picker supports single and multiple selection. Desktop drop has an equivalent button. Show safe names, types, sizes, count and total, update on removal and explain limits before offering. |
+| P4 | Consent | Send requires a valid pair, open channel, valid selection and idle transfer. One action yields one offer. The receiver sees the manifest, can accept or reject and must approve a changed selection again. |
+| P5 | Transfer | Send bounded binary chunks with backpressure. Show per-file and total bytes, measured speed and an estimate when meaningful. Handle empty files, multiple files, cancellation, interruption and malformed data explicitly. |
+| P6 | Integrity and saving | Only matching lengths and cryptographic checksums permit a save. A mismatch fails visibly. Both sides distinguish verification from saving. No automatic execution or success inferred from bytes sent. |
+| P7 | Shake | Make motion opt-in with instructions, adjustable sensitivity, debounce, cooldown and an off control. Suppress accidental and duplicate starts, including during an offer or transfer. Manual Send stays discoverable after denial, missing events or unsupported sensors. |
+| P8 | Personalization | Offer System, Light and Dark themes, an editable device label, shake enablement and sensitivity. Recover safely if preference storage is unavailable. |
+| P9 | History | Let the user opt into local records of name, size, direction, time and result. Label the browser scope. Provide clear history and disable options. Never store file contents or credentials in history. |
+| P10 | Inclusion and trust | Support touch, keyboard, visible focus, labels, reduced motion and readable status changes. Explain what leaves the device, foreground requirements, network failures and how to retry. Never promise universal browser support or unlimited size. |
+
+Use [UI states](UI_UX_GUIDELINES.md) for presentation and [testing strategy](TESTING_STRATEGY.md) for evidence. File count and size limits, timeouts and supported browser versions remain decisions for measured trials.
+
+## Scope limits
+
+The approved MVP pairs two participants. It excludes accounts and registration, permanent server or cloud file storage, payments, ads, AI integrations, native mobile and desktop clients and unrelated services. No React, Vue, Angular, Next.js, split frontend, Django Channels, WebSockets, Redis, Celery, Firebase, Docker or microservices without explicit approval. Optional TURN requires a separate operational decision. No promise of background, closed-browser or locked-device shake detection.

@@ -1,0 +1,38 @@
+# Technical feasibility and decisions
+
+**Phase 0 review · 29 December 2026.** The proposed architecture has a plausible path to a two-browser MVP. No device, network, scale or production claim has been verified. The owner acknowledged [credential exposure](SECURITY_AND_PRIVACY.md#phase-0-finding) at Phase 0 closure and deferred remediation. The remaining items are design risks and decision points.
+
+## Browser and transfer constraints
+
+| Risk | Proposed mitigation | Evidence needed |
+| --- | --- | --- |
+| Motion permission and iOS Safari | Use a trusted HTTPS origin on the phone. Feature-detect the event and permission method. Call `requestPermission()` directly from a tap where available. Handle denied, missing, invalid or silent sensor data. Keep manual Send usable. | Real iPhone Safari and Android Chrome trials with permission granted, declined, previously denied and unavailable. A laptop's loopback test says nothing about phone HTTPS. |
+| Background suspension and false triggers | Disarm when hidden, disconnected or busy. Require fresh readiness and deliberate arming after interruption. Tune a short sequence of acceleration peaks with debounce, adjustable sensitivity and cooldown. Route both inputs through one atomic transition to offering. | Try lock, app switch, walking, setting down, repeated shakes and simultaneous tap. Verify zero duplicate offers and no background promises. |
+| NAT, firewalls and STUN | ICE gathers possible routes. STUN helps discover an external address but cannot guarantee a path across restrictive NATs. Bound negotiation and offer retry on a different network. Optional TURN can relay encrypted traffic at bandwidth cost. Use time-limited relay credentials if approved. | Test same Wi-Fi, separate mobile and home networks and restricted paths. Record direct, relay and failure outcomes separately. Test relay-only when configured. |
+| Browser memory and large files | Read slices on demand, keep frames below negotiated limits, cap buffered sends and guard receiver allocation. A Blob and accumulated chunks can coexist. Start with a conservative measured batch cap. Evaluate browser-managed temporary storage only with support and cleanup tests. | Measure peak memory and responsiveness on low-memory phones as well as desktops. Test many small files and just below, at and above proposed caps. Publish only demonstrated limits. |
+| Whole-file integrity | Propose SHA-256 per file. Native `SubtleCrypto.digest()` takes a complete input. Budget for that extra memory on both sides or evaluate a maintained incremental implementation with explicit dependency review. Hash the complete ordered byte sequence. | Independently compare originals and downloads. Test empty, truncated, reordered and corrupted input. A missing verification acknowledgement must never become success. |
+
+[WebKit's iOS permission history](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/), [MDN motion permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static) and [page visibility](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) inform the foreground policy. Browser behavior varies. See [ICE and NAT traversal](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols), [TURN](https://webrtc.org/getting-started/turn-server), [data channel buffering](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels) and [Web Crypto digest input](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest).
+
+## Hosting and cleanup
+
+**Bound HTTP work.** Vercel Functions have runtime, duration and payload limits. Use short requests, small bounded envelopes and indexed queries. Keep state outside any one invocation. Never depend on local disk, process memory, a permanent worker or an open request for a transfer. Check Python and Django support, static collection and routing, host and proxy settings, request limits, prices and regional latency in Phase 10 against the selected [Vercel plan and runtime](https://vercel.com/docs/functions/limitations).
+
+**Budget polling.** A trial could use one outstanding request per active peer every second during negotiation, slower waiting-room checks, randomized backoff to a cap, a request timeout and a hard negotiation deadline. Respect server retry instructions. Stop on readiness, cancellation, expiry, terminal failure or closure. Abort stale requests on navigation. Recheck state on return. With 50 negotiating pairs and two peers polling every second, the estimate is 100 HTTP polls per second before writes or retries. Actual database load and capacity remain unmeasured. Measure requests per connection, p95 latency, rate limits, database occupancy and cost before choosing intervals.
+
+**Manage PostgreSQL connections.** A burst of invocations can exhaust a direct database connection budget. Test a TLS-verified [Neon Django connection](https://neon.com/docs/guides/django) with an environment-managed endpoint. Start by evaluating request-scoped connections and a pooled runtime endpoint. [Neon transaction pooling](https://neon.com/docs/connect/connection-pooling) limits session state. Check [Django server-side cursor behavior](https://docs.djangoproject.com/en/stable/ref/databases/) and use a direct connection for administrative work that needs session affinity. Bound statement and connect timeouts. Test cold starts, retries and pool saturation. Verify migration access separately from the least-privileged runtime role.
+
+**Enforce logical expiry immediately.** Check deadlines on every operation. Use indexed, bounded deletion on selected requests with short transactions. Under zero traffic this cannot guarantee a physical deletion deadline. Propose an authenticated scheduled invocation of the same idempotent cleanup routine if a retention bound is required. Limit work per run, guard against overlap and monitor the age of the oldest expired record. Verify the plan's scheduling frequency and [cron execution behavior](https://vercel.com/docs/cron-jobs/manage-cron-jobs). Never depend on the scheduler for access denial.
+
+## Human decisions to record
+
+| When | Decision and evidence |
+| --- | --- |
+| Deferred at Phase 0 closure | Authorize incident remediation separately. Confirm affected environments, rotation, template repair and whether historical copies require further action. |
+| Phase 1 | The npm manifests were reviewed, generated CSS excluded from Git and tests run on an isolated database. Review the elevated local PostgreSQL role alongside credential remediation. Include both manifests in a future authorized commit. |
+| Phase 3 | Approve code format, validity and attempt budgets, pairing confirmation, credential transport and key lifecycle, QR generation approach, retention and cleanup target. Review new dependencies for purpose and maintenance first. |
+| Phase 4 | Select STUN service, decide TURN availability, operator, privacy and budget, then set message, polling and timeout limits from trials. |
+| Phases 5–7 | Approve file and memory caps, digest strategy, motion defaults and opt-in history retention using browser and device evidence. |
+| Phases 8–10 | Approve supported browser matrix, residual risks, provider plans, regions, database pooling, cleanup schedule, deployment controls and release or rollback plan. |
+
+These proposals grant no implementation permission. Record the decision, reason and evidence in [project progress](PROJECT_PROGRESS.md) in the authorized phase.
