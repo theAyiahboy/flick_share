@@ -230,6 +230,31 @@ class PairingTests(PairingFixture, TestCase):
         self.assertEqual(submit(laptop, "accept", decision, session).json()["status"], State.PAIRED)
         self.assertEqual(submit(phone, "status", {}, session).json()["status"], State.PAIRED)
 
+    @override_settings(PAIRING_LAN_HOST="192.168.1.4", ALLOWED_HOSTS=["192.168.1.4", "127.0.0.1"])
+    def test_private_wifi_manual_code_requires_approval_on_two_devices(self):
+        origin = "http://192.168.1.4:8001"
+        laptop = Client(enforce_csrf_checks=True, HTTP_HOST="192.168.1.4:8001", REMOTE_ADDR="192.168.1.4")
+        phone = Client(enforce_csrf_checks=True, HTTP_HOST="192.168.1.4:8001", REMOTE_ADDR="192.168.1.5")
+
+        def submit(browser, action, data, session=None):
+            return post(browser, action, data, session, HTTP_ORIGIN=origin,
+                        HTTP_X_CSRFTOKEN=browser.cookies["csrftoken"].value)
+
+        self.assertContains(laptop.get("/receive/"), "Manual pairing code")
+        self.assertContains(phone.get("/send/"), "Six-digit pairing code")
+        created = submit(laptop, "create", DEVICE).json()
+        session = created["id"]
+        joined = submit(phone, "join", dict(PHONE, code=created["code"]))
+        self.assertEqual(joined.status_code, 201)
+        self.assertEqual(joined.json()["status"], State.APPROVAL_PENDING)
+        waiting = submit(laptop, "status", {}, session).json()
+        self.assertEqual(waiting["status"], State.APPROVAL_PENDING)
+        self.assertTrue("code" not in waiting and "qr" not in waiting)
+        decision = {"participant_id": waiting["peer"]["id"]}
+        self.assertEqual(submit(laptop, "accept", decision, session).json()["status"], State.PAIRED)
+        for browser in (laptop, phone):
+            self.assertEqual(submit(browser, "status", {}, session).json()["status"], State.PAIRED)
+
     def test_join_budget_shared_between_clients_then_resets(self):
         invalid = dict(PHONE, code=f'{(int(self.invite["code"]) + 1) % 1000000:06d}')
         for _ in range(10):

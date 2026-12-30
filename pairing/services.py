@@ -85,7 +85,7 @@ def join(device, **lookup):
 
 def authorized(token, session_id):
     fingerprint = digest("participant", token)
-    sessions = PairingSession.objects.select_for_update(of=("self",)).filter(
+    sessions = PairingSession.objects.select_related("negotiation").select_for_update(of=("self",)).filter(
         participants__token_digest=fingerprint
     )
     if session_id:

@@ -18,11 +18,11 @@ Protected actions join through a unique participant HMAC, qualify the session ID
 
 See the [state machine and timeout policy](PAIRING_API.md#invitation-and-lifecycle). A separate invitation deadline lets the paired expiry move forward without reviving an invitation. Expiry is checked on access. The [bounded cleanup command](PAIRING_API.md#limits-and-recovery) skips locked rows and removes old terminal sessions with their participants. Read-only admin lists lifecycle dates, counts and roles. No counter admin, digests, device names, search, bulk actions or state overrides are exposed.
 
-## Future signaling design · Phase 4
+## Signaling design · Phase 4
 
-A possible `SignalingMessage` would have a UUID, session, sender and recipient FKs, negotiation identifier, integer sequence, client message ID, type, bounded JSON payload, creation and expiry. Require distinct participants, a positive sequence, offer, answer or ICE only, expiry after creation, uniqueness of `(session, recipient, sequence)` and `(session, sender, client_message_id)`, and an expiry index. No such model exists today.
+The additive `signaling.0001_initial` migration creates two tables. `Negotiation` has a one-to-one session primary key, positive generation, last allocated sequence and generation start time. `Signal` has a UUID, negotiation FK, sender and recipient FKs, generation, sequence, client message UUID, kind, bounded JSON payload, creation and expiry. The unique order is (negotiation, generation, sequence). Idempotency uses (negotiation, sender, message_id). A conditional unique constraint prevents a second non-candidate of the same kind per sender and generation. Checks enforce valid kind, distinct members, positive order and an expiry later than creation. The ordered inbox index covers negotiation, generation, recipient and sequence. Expiry and FK indexes support maintenance.
 
-A single-column participant FK proves existence only. Resolve both participants through the authorized session and derive the recipient on the server. For database enforcement, evaluate composite foreign keys from each `(session_id, participant_id)` pair to a matching unique key on participants. Review migration support first. Do not rely on a row-local check constraint to enforce cross-table membership. Validate message expiry against the session in the same write transaction. Add indexes only when existing unique or FK indexes do not already serve the query.
+A participant FK proves existence only. The [signaling service](SIGNALING_API.md) resolves both participants through the locked authorized session and derives the recipient. Reads filter by both identities. Composite cross-table membership is enforced in this service, so direct writes outside it must be prohibited. No signaling admin is registered.
 
 ## Delivery and retention
 

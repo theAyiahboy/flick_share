@@ -6,7 +6,7 @@
     <section class="panel topics" aria-label="Frequently asked questions">
         <details open>
             <summary>What can I do today?</summary>
-            <p>Open <a href="{% url 'core:send' %}">Send</a> to choose files, check sizes and remove items. Change the theme in Settings. The <a href="{% url 'core:preview' %}">design preview</a> shows sample screens. Pairing is available. Motion and file transfers are still in development.</p>
+            <p>Open <a href="{% url 'core:send' %}">Send</a> to choose files, check sizes and remove items. Change the theme in Settings. The <a href="{% url 'core:preview' %}">design preview</a> shows sample screens. You can pair devices and test their connection. Motion and file transfers are still in development.</p>
         </details>
         <details>
             <summary>How will I send and receive files?</summary>
@@ -14,7 +14,9 @@
         </details>
         <details>
             <summary>How do I pair devices?</summary>
-            <p>Open Receive at the laptop’s Wi-Fi address and create an invitation. On the phone, open Send at the same address. Choose Scan QR code or Connect Device to enter six digits. Request pairing, then confirm the device in person before accepting. Names are self-reported. The first request uses up the invitation.</p>
+            <p>On the laptop, open Receive at the Wi-Fi address and choose Create invitation. On the phone, open Send at the same address and tap Connect Device. Enter the six digits under Manual pairing code, including any leading zero, and tap Request pairing within five minutes.</p>
+            <p>Keep both pages open. On the laptop, verify the phone in person and select Accept. Both screens should say Devices paired. Names are self-reported. The first request uses up the invitation.</p>
+            <p>Wait for Peer connection ready. Choose Test Connection and look for Test acknowledged. The time shown is a round trip to the other device. Check Connection diagnostics for the channel and handshake. If interrupted, keep both screens awake and use Reconnect when available. Some networks block peer connections.</p>
             <p>In Photo mode, tap Open camera for one photo. Center all four corners of the QR, press the shutter and confirm the picture. On iPhone tap Use Photo. Scanning begins when the photo returns to Flick Share. On supported secure pages, Start live scan reads the QR automatically.</p>
             <p>Choose Not now to enter the six digits. You can also choose an image. Photos are read on this device and never added to your file selection. Keep them private. Your camera app may save a copy.</p>
         </details>

@@ -145,3 +145,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Optional, public STUN URLs only. Use host candidates by default.
+WEBRTC_STUN_URLS = tuple(url.strip() for url in os.getenv("WEBRTC_STUN_URLS", "").split(",") if url.strip())

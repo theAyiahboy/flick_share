@@ -71,11 +71,15 @@ def describe(member):
 
 
 def snapshot(session, me, peer=None):
-    return {
+    data = {
         "id": session.pk, "status": session.status, "me": describe(me),
         "peer": describe(peer) if peer else None,
         "expires_at": session.expires_at, "server_time": timezone.now(),
     }
+    if session.status == State.PAIRED:
+        # Reuse existing authorization polls to notice a remote WebRTC restart.
+        data["generation"] = getattr(getattr(session, "negotiation", None), "generation", 1)
+    return data
 
 
 def issue(request, session, member, token, code=None, invitation=None):

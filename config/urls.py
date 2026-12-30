@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
+    path('api/pairing/<uuid:session_id>/signaling/', include('signaling.urls')),
     path('api/pairing/', include('pairing.urls')),
     path('', include('core.urls')),
 ]

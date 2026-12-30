@@ -1,10 +1,14 @@
 # System architecture
 
+## Implemented communication · Phase 4
+
+The [WebRTC coordinator](WEBRTC_ARCHITECTURE.md) uses the existing Django pairing API for ongoing authorization. [HTTP signaling](SIGNALING_API.md) persists only temporary setup data in PostgreSQL. The [control protocol](COMMUNICATION_PROTOCOL.md) carries greetings, peer tests, heartbeats and closure notices directly between browsers. Transfer and animation events are outside this release.
+
 ## Implemented pairing · Phase 3
 
 Django serves the shared page shell and the [pairing API](PAIRING_API.md). Send and Receive load `pairing.js` and a small scheduling module. Each browser explicitly consents to its role. The sender requests access and the receiver decides on one pending sender. Django validates the CSRF token, host, source, body, member credential, role, state and deadline. PostgreSQL provides shared attempt counters, row locks, uniqueness and an authoritative clock policy using UTC timestamps from Django. Keep instance clocks synchronized.
 
-The receiver displays a locally generated QR with a fragment-based invitation and a six-digit code. Both are single-use. A host-only participant cookie restores a single membership. Polling synchronizes two server snapshots. Sending files, starting a peer connection and accepting an individual transfer are separate future operations. The existing file list stays local throughout a manual join.
+The receiver displays a locally generated QR with a fragment-based invitation and a six-digit code. Both are single-use. A host-only participant cookie restores a single membership. Polling synchronizes two server snapshots. Approval starts peer negotiation. A future transfer still requires separate consent. The existing file list stays local throughout a manual join.
 
 The Send page loads `scanner.mjs` in the pairing dialog. Opening it asks for consent. A second action requests rear-facing video on supported secure origins or opens a photo capture input on HTTP. The scanner bounds canvas dimensions and sends one frame at a time to a local Web Worker. A missed photo is retried on its central 60% square using the original image. Live video alternates whole and center views. The [jsQR](https://github.com/cozmo/jsQR) 1.4.0 decoder and its license are copied into generated static assets during the build. No external camera or QR service is used. Only a same-origin Send invitation can populate the confirmation dialog. The file selection and camera image are separate. The existing join POST still requires confirmation.
 
@@ -53,8 +57,8 @@ Introduce JavaScript modules by feature. `app.js` coordinates page lifecycle, `p
 ## Pairing and connection
 
 1. The receiver creates a session via a CSRF-protected POST. Django returns a limited invitation and the receiver's participant authorization. A QR link or manual code redeems the same one-use slot. The [database design](DATABASE_DESIGN.md) defines the transaction. Only approval permits future negotiation.
-2. Both peers obtain session-scoped authorization. The receiver can check pair status while waiting. For a predictable first negotiation, propose that the receiver creates the ordered reliable `RTCDataChannel` and SDP offer. The sender handles `datachannel` and answers. Both exchange ICE candidates. Queue early candidates until the remote description is set.
-3. Send signaling with authorized POST requests. Short GET polls read bounded pages after a recipient cursor. Ignore duplicate message IDs, process in order and advance only after handling. Bound retries and lifetime, cancel in-flight requests on teardown and stop negotiation polling on readiness. Do not maintain a waiting HTTP request per peer.
+2. Both peers obtain session-scoped authorization. The receiver creates the ordered reliable `RTCDataChannel` and SDP offer. The sender handles `datachannel` and answers. Both exchange ICE candidates. Early candidates wait until the remote description is set.
+3. Authorized POST requests carry all signaling. Short sync polls read bounded pages after a recipient cursor. Ignore duplicate message IDs, process in order and advance only after handling. Bound retries and lifetime, cancel in-flight requests on teardown and stop negotiation polling on readiness. Do not maintain a waiting HTTP request per peer.
 4. Require a live authorized session, connected `RTCPeerConnection`, channel `readyState === "open"` and compatible protocol handshake before showing **Ready**. A paired response, SDP answer or ICE candidate alone is insufficient.
 5. On disconnect, immediately disarm motion and suspend sending. Allow only a bounded recovery window. Fail interrupted work safely if continuity is uncertain. On explicit close, expiry, terminal failure or page teardown, stop timers and listeners, close channel and peer, and release temporary resources. Signal closure to the peer where possible and invalidate server authorization. Enforce a local deadline even after polling stops. A server cannot directly sever an established browser channel. Revalidate on foreground return and before a new offer.
 

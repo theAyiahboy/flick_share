@@ -23,8 +23,43 @@ if (@($adapter).Count -ne 1 -or $adapter.PrefixLength -lt 24 -or $adapter.Prefix
     throw 'Choose a single active home interface with a subnet of /24 through /30.'
 }
 $index = $adapter.InterfaceIndex
-$profile = Get-NetConnectionProfile -InterfaceIndex $index
-if (@($profile).Count -ne 1 -or $profile.NetworkCategory -notin @('Public','Private')) {
+function Get-PairingNetworkProfile([int]$InterfaceIndex) {
+    # The filtered networking cmdlet can intermittently return no result.
+    # Read the same Windows profile directly before treating it as a disconnect.
+    try {
+        $found = @(Get-NetConnectionProfile -InterfaceIndex $InterfaceIndex -ErrorAction Stop)
+        if ($found.Count -eq 1) { return $found[0] }
+    } catch { }
+    try {
+        $found = @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetConnectionProfile -Filter "InterfaceIndex=$InterfaceIndex" -ErrorAction Stop)
+        if ($found.Count -eq 1) { return $found[0] }
+    } catch { }
+    return $null
+}
+
+function Get-PairingCategory($Connection) {
+    # NetConnection returns an enum. The raw CIM provider returns a UInt32.
+    if ($null -eq $Connection.NetworkCategory) { return 'Unknown' }
+    switch ([int]$Connection.NetworkCategory) {
+        0 { return 'Public' }
+        1 { return 'Private' }
+        default { return 'Other' }
+    }
+}
+
+function Test-PairingAddress([string]$InterfaceId, [string]$Address) {
+    try {
+        foreach ($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            if ($nic.Id -eq $InterfaceId -and $nic.OperationalStatus -eq 'Up') {
+                return $nic.GetIPProperties().UnicastAddresses.Address.IPAddressToString -contains $Address
+            }
+        }
+    } catch [Net.NetworkInformation.NetworkInformationException] { return $false }
+    return $false
+}
+
+$profile = Get-PairingNetworkProfile $index
+if (@($profile).Count -ne 1 -or (Get-PairingCategory $profile) -notin @('Public','Private')) {
     throw 'A single non-domain network profile is required.'
 }
 function Get-WifiKey($Connection) {
@@ -36,6 +71,17 @@ function Get-WifiKey($Connection) {
 }
 $key = Get-WifiKey $profile
 if ($ProfileKey -and $key -ne $ProfileKey) { throw 'The selected network changed. Check the Wi-Fi address.' }
+$interfaceId = (Get-NetAdapter -InterfaceIndex $index).InterfaceGuid
+if (-not (Test-PairingAddress $interfaceId $ip)) { throw 'The selected Wi-Fi address is no longer active.' }
+
+function Get-PairingLinkState($Connection, [string]$ExpectedKey, [bool]$HasAddress) {
+    if (-not $Connection) { return 'Offline' }
+    if ((Get-WifiKey $Connection) -ne $ExpectedKey) { return 'Changed' }
+    if ((Get-PairingCategory $Connection) -ne 'Private') { return 'NotPrivate' }
+    if (-not $HasAddress) { return 'Offline' }
+    return 'Ready'
+}
+
 $bytes = $Address.GetAddressBytes()
 $bytes[3] = $bytes[3] -band (256 - [Math]::Pow(2,32 - $adapter.PrefixLength))
 $subnet = ($bytes -join '.') + '/' + $adapter.PrefixLength
@@ -56,12 +102,12 @@ if ($WatchProcess) {
     $exitReason = 0
     $timer = [Diagnostics.Stopwatch]::StartNew()
     try {
-        if ($profile.NetworkCategory -eq 'Public') {
-            Set-NetConnectionProfile -InterfaceIndex $index -NetworkCategory Private
+        if ((Get-PairingCategory $profile) -eq 'Public') {
+            Set-NetConnectionProfile -InputObject $profile -NetworkCategory Private
             $changed = $true
         }
-        $current = Get-NetConnectionProfile -InterfaceIndex $index
-        if ((Get-WifiKey $current) -ne $key -or $current.NetworkCategory -ne 'Private') {
+        $current = Get-PairingNetworkProfile $index
+        if ((Get-WifiKey $current) -ne $key -or (Get-PairingCategory $current) -ne 'Private') {
             throw 'Private network unavailable.'
         }
         $params = @{
@@ -79,36 +125,61 @@ if ($WatchProcess) {
         }
         New-NetFirewallRule @params | Out-Null
         $created = $true
-        $misses = 0
+        $paused = $false
+        $differentSince = $null
         while (-not $owner.HasExited -and [DateTime]::UtcNow -lt $endUtc -and $timer.Elapsed.TotalMinutes -lt $Minutes) {
-            Start-Sleep -Seconds 2
-            # Windows can briefly return no profile during a Wi-Fi refresh.
-            # The firewall rule remains restricted to the original Private interface.
-            $current = Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction SilentlyContinue
-            if (-not $current) {
-                $misses++
-                if ($misses -ge 3) { $exitReason = 23; break }
+            Start-Sleep -Seconds 1
+            # A radio dropout is recoverable. Suspend only this trial's rule.
+            $current = Get-PairingNetworkProfile $index
+            $state = Get-PairingLinkState $current $key (Test-PairingAddress $interfaceId $ip)
+            if ($state -ne 'Ready') {
+                if (-not $paused) { Disable-NetFirewallRule -Name $ruleName | Out-Null }
+                $paused = $true
+                # Windows can report an unidentified profile before it recognizes
+                # a returning network. Never allow traffic on that profile.
+                if ($state -eq 'Changed' -or $state -eq 'NotPrivate') {
+                    if ($null -eq $differentSince) { $differentSince = $timer.Elapsed.TotalSeconds }
+                    if ($timer.Elapsed.TotalSeconds - $differentSince -ge 15) {
+                        $exitReason = if ($state -eq 'Changed') { 21 } else { 22 }
+                        break
+                    }
+                }
                 continue
             }
-            $misses = 0
-            if ((Get-WifiKey $current) -ne $key) { $exitReason = 21; break }
-            if ($current.NetworkCategory -ne 'Private') { $exitReason = 22; break }
+            $differentSince = $null
+            if ($paused) {
+                $returning = Get-NetIPAddress -InterfaceIndex $index -IPAddress $ip -AddressState Preferred -ErrorAction SilentlyContinue
+                if (-not $returning -or $returning.PrefixLength -ne $adapter.PrefixLength) { continue }
+                if ($owner.HasExited -or [DateTime]::UtcNow -ge $endUtc) { break }
+                Enable-NetFirewallRule -Name $ruleName | Out-Null
+                $paused = $false
+            }
         }
     } catch {
         $exitReason = 100 + $_.InvocationInfo.ScriptLineNumber
     } finally {
         if ($created) { Remove-NetFirewallRule -Name $ruleName -ErrorAction Continue }
         if ($changed) {
-            $current = Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction SilentlyContinue
-            if ($current -and (Get-WifiKey $current) -eq $key -and $current.NetworkCategory -eq 'Private') {
-                Set-NetConnectionProfile -InterfaceIndex $index -NetworkCategory Public
+            # A missing status read must not also skip restoration. Only touch
+            # the original connected profile and retry transient Windows errors.
+            $restored = $false
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+                $current = Get-PairingNetworkProfile $index
+                if ($current -and (Get-WifiKey $current) -eq $key) {
+                    if ((Get-PairingCategory $current) -eq 'Public') { $restored = $true; break }
+                    if ((Get-PairingCategory $current) -ne 'Private') { break }
+                    try { Set-NetConnectionProfile -InputObject $current -NetworkCategory Public -ErrorAction Stop } catch { }
+                }
+                Start-Sleep -Seconds 1
             }
+            if (-not $restored) { $exitReason = 24 }
         }
     }
     exit $exitReason
 }
 
 if ($admin) { throw 'Start from a non-administrator PowerShell window.' }
+$endUtc = (Get-Process -Id $PID).StartTime.ToUniversalTime().AddMinutes($Minutes)
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root '.venv\Scripts\python.exe'
 $program = & $python -B -c 'import sys; print(sys._base_executable)'
@@ -160,7 +231,7 @@ try {
     Write-Host "Laptop  http://$($ip):8001/receive/"
     Write-Host "Phone   http://$($ip):8001/send/"
     Write-Host "Press Ctrl+C to end early. The server stops automatically within $Minutes minutes."
-    while ($timer.Elapsed.TotalSeconds -lt ($Minutes * 60 - 5)) {
+    while ([DateTime]::UtcNow -lt $endUtc.AddSeconds(-2) -and $timer.Elapsed.TotalMinutes -lt $Minutes) {
         Start-Sleep -Seconds 2
         if ($guard.HasExited) {
             # The guard counts time at the Windows prompt against the limit.
@@ -168,9 +239,6 @@ try {
             throw "The network guard stopped (code $($guard.ExitCode)). Verify the Wi-Fi profile."
         }
         if ($listener.HasExited) { throw 'The Django server exited.' }
-        if (-not (Get-NetIPAddress -IPAddress $ip -InterfaceIndex $index -ErrorAction SilentlyContinue)) {
-            throw 'The laptop Wi-Fi address is no longer assigned.'
-        }
     }
 } finally {
     if ($listener -and -not $listener.HasExited) { Stop-Process -InputObject $listener }

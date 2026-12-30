@@ -1,0 +1,36 @@
+<section id="connection" aria-labelledby="link-heading" hidden>
+    <div class="link-heading">
+        <span class="tile" id="link-symbol">{% include "components/icon.html" with name="link" %}</span>
+        <div>
+            <h3 id="link-heading" class="subheading" role="status">Establishing peer connection</h3>
+            <p class="small" id="link-info"></p>
+        </div>
+    </div>
+    <div class="link-readings">
+        <div><span class="small">Data channel</span><strong id="link-channel">Waiting</strong></div>
+        <div><span class="small">Round trip</span><strong class="tabular-nums" id="link-rtt">—</strong></div>
+    </div>
+    <div class="actions">
+        <button id="link-test" type="button" class="button" disabled>{% include "components/icon.html" with name="link" %}Test Connection</button>
+        <button id="link-reconnect" type="button" class="button secondary" hidden>Reconnect</button>
+    </div>
+    <p class="small" id="link-result" role="status" hidden></p>
+    <p class="small" id="link-incoming" role="status" hidden></p>
+    <details>
+        <summary>Connection diagnostics</summary>
+        <dl>
+            <div><dt>Peer connection</dt><dd id="link-pc"></dd></div>
+            <div><dt>ICE connection</dt><dd id="link-ice"></dd></div>
+            <div><dt>ICE gathering</dt><dd id="link-gather"></dd></div>
+            <div><dt>Signaling</dt><dd id="link-signal"></dd></div>
+            <div><dt>Handshake</dt><dd id="link-handshake"></dd></div>
+            <div><dt>Network path</dt><dd id="link-path"></dd></div>
+            <div><dt>Setup duration</dt><dd id="link-duration"></dd></div>
+            <div><dt>Last heartbeat</dt><dd id="link-heartbeat"></dd></div>
+            <div><dt>Automatic retries</dt><dd id="link-retries"></dd></div>
+            <div><dt>Signaling requests</dt><dd id="link-count"></dd></div>
+            <div><dt>Last signaling request</dt><dd id="link-http"></dd></div>
+        </dl>
+        <p class="small">Round trip measures a reply from the other device. File speed is unavailable.</p>
+    </details>
+</section>

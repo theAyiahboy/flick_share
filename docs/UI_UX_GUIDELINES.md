@@ -1,6 +1,8 @@
 # UI and UX guidelines
 
-**Phase 3 · 29 December 2026.** [Public pages](../README.md#explore-the-interface) support pairing, local file selection and themes. The preview is illustrative. Motion, transfer and history recording remain future work.
+**Phase 4 · 30 December 2026.** [Public pages](../README.md#explore-the-interface) support pairing, encrypted channel tests, local file selection and themes. The preview is illustrative. Motion, transfer and history recording remain future work.
+
+Keep Devices paired visible separately from the peer state. Show the channel state, measured round trip, Test Connection and Disconnect. Enable the test only after the handshake. Indicate an incoming test with safe text in a live region. Announce acknowledgement only on a matched reply. Keep diagnostics in a keyboard-accessible disclosure. Show an unavailable reading as a dash or Unknown. Never display addresses, tokens, SDP, candidates or speculative throughput there.
 
 ## Implemented design system
 

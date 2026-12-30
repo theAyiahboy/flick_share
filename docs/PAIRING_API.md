@@ -1,6 +1,6 @@
 # Temporary pairing API
 
-Phase 3 covers application pairing. There is no signaling service, peer connection or file transfer. Loopback is the default. The Wi-Fi launcher uses a dedicated port, exact host, debug off and no admin route. After [local remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation), use the [trusted LAN procedure](TESTING_STRATEGY.md#trusted-lan-procedure) for physical checks.
+Phase 3 covers application pairing. Phase 4 [signaling](SIGNALING_API.md) uses the same protected namespace and HttpOnly participant cookie. An approved snapshot adds the current negotiation generation, initially 1. This authorizes setup only. The [peer handshake](COMMUNICATION_PROTOCOL.md) determines communication readiness. Loopback is the default. The Wi-Fi launcher uses a dedicated port, exact host, debug off and no admin route. After [local remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation), use the [trusted LAN procedure](TESTING_STRATEGY.md#trusted-lan-procedure) for physical checks.
 
 ## Browser contract
 

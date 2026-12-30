@@ -120,13 +120,25 @@ The browser stores participant authorization only in a host-only HttpOnly Strict
 - Present the peer label as self-reported. Require the receiver to verify the applicant in person before approval. WebRTC encrypts transport. It cannot establish the intended human's identity by itself. Keep transfer acceptance separate from joining. See [WebRTC security architecture](https://www.rfc-editor.org/rfc/rfc8827.html).
 - Deny by default. Check membership, role, session lifetime and target object for every request, including polling, retry and close. Derive sender and recipient from the authorized pair. Enforce [transactional constraints](DATABASE_DESIGN.md) and test cross-session isolation. Follow OWASP guidance on [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 
+### Phase 4 peer security
+
+The existing HttpOnly cookie remains limited to `/api/pairing/`. [Signaling](SIGNALING_API.md) checks origin, CSRF, network, both active participants, session state, expiry, generation and role. It derives destinations, bounds queues and uses shared PostgreSQL rate limits. The database necessarily stores ephemeral SDP and candidate content. Treat them as sensitive network metadata. Restrict operator access, backups and error reporting. Never log signaling bodies, cookies or raw peer frames. No permanent TURN credentials are configured.
+
+WebRTC encrypts the control transport. Trust in the other device still depends on the approved participant, the authentic signaling path and an uncompromised browser. The two-way [handshake](COMMUNICATION_PROTOCOL.md) detects mismatched context. A hostile party able to rewrite HTTP pages or signaling could substitute its own code or fingerprint. The home HTTP launcher is limited to trusted local tests. For stronger assurance serve HTTPS with a browser-trusted certificate for the exact allowed host, retain same-origin CSRF and cookie checks, and never bypass certificate warnings. No deployment is authorized.
+
+### Windows home pairing
+
+Use the [time-limited launcher](TESTING_STRATEGY.md#windows-home-wi-fi-launcher) only on a trusted home network. Other devices in the approved subnet can reach the page. HTTP is unencrypted. Keep codes private and check the requesting device in person before accepting. The server remains bound to one address and the firewall exception applies only to the selected Python program, Private interface, address, subnet and TCP port 8001.
+
+If the profile or address disappears, the guard disables its temporary rule while waiting. A changed profile is blocked while Windows identifies the network and a persistent mismatch ends the trial. Resumption requires the original profile identity, Private category, adapter, IP and prefix. The deadline does not move. The rule is removed before the guard attempts to restore the previous profile category. A lost connection can delay or prevent category restoration. Verify the profile and rule after an interruption. The app reconciles membership after a failed join and never retries a join or approval on its own.
+
 ### In-app QR scanning
 
 Opening Scan QR code displays a Flick Share confirmation every time. No video request or photo capture starts until the user chooses the camera action. Not now returns to manual entry. This choice is separate from the browser’s [camera permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), which may persist on secure origins. The page cannot force a new system prompt.
 
 On local HTTP, a [capture input](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture) or image picker supplies a photo. The system camera can show a moving preview while the page receives only a confirmed image. The phone may save a copy. Treat any such image as a private invitation.
 
-A local worker decodes only the selected photo or camera frames. The app does not upload those pixels, save them in browser storage or put the photo into the file list. The scanner stops media tracks, terminates decoding and revokes temporary object URLs on completion, cancellation, timeout or page exit. An unrelated URL, mismatched host or port, malformed token, or unexpected path is rejected without navigation. The user still confirms the request and the server enforces validity and receiver consent.
+The browser decodes the selected photo or camera frames in a local worker, with an in-page fallback if the worker cannot load. The app does not upload those pixels, save them in browser storage or put the photo into the file list. The scanner stops media tracks, terminates decoding and revokes temporary object URLs on completion, cancellation, timeout or page exit. An unrelated URL, mismatched host or port, malformed token, or unexpected path is rejected without navigation. The user still confirms the request and the server enforces validity and receiver consent.
 
 ## HTTP, browser and file boundaries
 

@@ -1,5 +1,11 @@
 # Technical feasibility and decisions
 
+## Phase 4 observations
+
+Real local Data Channels worked on desktop and phone. Blocking UDP, enterprise policies, isolation, symmetric NAT, iOS suspension and expiring permissions can still prevent a connection. No TURN service or paid infrastructure exists. Host candidates are the default. Get explicit provider approval before enabling external infrastructure. The [transport guide](WEBRTC_ARCHITECTURE.md) explains fallback behavior, privacy and signaling budgets.
+
+Keep one tab per device. Same-origin tabs share cookies and can compete for generations. A large number of peers behind one address may hit the shared request budget. Measure polling, cleanup lag and database wake-up costs before deploying. The home laptop had repeated driver disconnects. A successful device test cannot guarantee stability on subsequent networks. File throughput remains unmeasured, with future targets of 5 MB/s initial, 20 MB/s preferred and 50 MB/s stretch.
+
 **Phase 0 review · 29 December 2026.** The proposed architecture has a plausible path to a two-browser MVP. No device, network, scale or production claim has been verified. The owner acknowledged [credential exposure](SECURITY_AND_PRIVACY.md#phase-0-finding) at Phase 0 closure and deferred remediation. The remaining items are design risks and decision points.
 
 ## Phase 3 observations

@@ -4,7 +4,7 @@
 
 Flick Share aims to move files between two browsers without accounts, cables or permanent cloud storage. The first journey pairs a phone with a laptop, then lets the sender tap **Send** or deliberately shake the phone. The recipient chooses whether to accept.
 
-**Phase 3 · Temporary device pairing · 29 December 2026.** Create an invitation on Receive, request access on Send and approve the device. Pairing alone does not move files. WebRTC, transfer, motion and history are pending. See [project progress](docs/PROJECT_PROGRESS.md) and the [pairing API](docs/PAIRING_API.md).
+**Phase 4 · WebRTC control channel · 30 December 2026.** Pair two devices, wait for **Peer connection ready** and use **Test Connection** on either device. The other browser displays the test and returns a real acknowledgement. File transfer, motion and history remain future work. See the [implementation report](docs/PHASE_4_REPORT.md) and [testing guide](docs/PHASE_4_REPORT.md#windows-verification).
 
 > **Security checkpoint.** The working copy of `.env.example` contains blank placeholders. Historical versions contain exposed credentials. Keep raw Git patches private. The Django key and database password were rotated locally. PostgreSQL cluster privileges were removed. Use loopback by default. See the [security procedure](docs/SECURITY_AND_PRIVACY.md#phase-3-remediation).
 
@@ -36,7 +36,24 @@ For local checks use two separate browser profiles on the same loopback address.
 
 ### Phone pairing on Windows
 
-For a trusted home Wi-Fi trial use the [phone launcher](docs/TESTING_STRATEGY.md#windows-home-wi-fi-launcher). The laptop and phone must share that network. Only authorize it if all devices on that subnet are trusted. It prints separate Receive and Send URLs on port 8001. Open the printed laptop address to create a new QR. Changing networks requires a new address and invitation.
+For a trusted home Wi-Fi trial use the [phone launcher](docs/TESTING_STRATEGY.md#windows-home-wi-fi-launcher). The laptop and phone must share that network. Only authorize it if all devices on that subnet are trusted. It prints separate Receive and Send URLs on port 8001. Changing networks requires a new address and invitation.
+
+#### Pair with six digits
+
+1. On the laptop, open the printed **Receive** address and select **Create invitation**. Keep the page open. Use **Regenerate** if the code is hidden after a reload.
+2. On the phone, open the printed **Send** address and tap **Connect Device**. No camera or file selection is needed.
+3. Enter the six digits under **Manual pairing code**, including any leading zero. Check the phone name and tap **Request pairing** within five minutes.
+4. Verify the phone name in person and select **Accept** on the laptop. Both screens should say **Devices paired**. Keep them visible during the test. Use **Disconnect** when finished.
+
+An invitation can be claimed once. Create a fresh one after expiry or rejection. Never send the code in a message or screenshot.
+
+After approval, keep both pages visible and wait for **Peer connection ready**. Select **Test Connection** and look for **Test acknowledged** with the measured round trip. Check the other device for **Test received**, then reverse roles. Expand **Connection diagnostics** to check transport and handshake details. Reconnect if offered. No camera, file, external ICE provider or additional package is required for the home-network check.
+
+If Wi-Fi drops, leave both pages open while they recheck the connection. If **Check connection** appears, tap it. When the phone asks you to retry, confirm the laptop still shows the same unexpired code before tapping **Request pairing** again. If the laptop already has a request, verify the device before accepting. An expired launcher needs a new test window.
+
+#### Optional camera method
+
+Physical iPhone photo decoding remains under investigation. Use manual pairing for current tests.
 
 On the phone open **Send → Scan QR code**. Check the mode before opening the camera.
 
@@ -71,11 +88,11 @@ On narrow screens the bottom bar keeps Send and Receive visible. **More** opens 
 | `package.json`, `package-lock.json` | Existing Tailwind CSS and CLI locked at 4.3.5. The build and watch scripts also prepare the pinned jsQR 1.4.0 decoder and its license for local browser use. |
 | `requirements.txt` | Eight pinned packages with Segno 1.6.6 for local QR images, including Django 6.1.4, Psycopg 3.3.11 and python-dotenv 1.2.5. |
 | `core/tests.py`, `core/test_ui.py`, `tests/*.test.cjs` | Django and PostgreSQL checks, CSS build tests and browser logic tests using Node. |
-| `pairing/`, `signaling/` | Pairing models, authorization, JSON views, admin, cleanup and tests. Signaling remains a scaffold. |
+| `pairing/`, `signaling/` | Participant authorization, invitations, ordered temporary signaling, cleanup and tests. |
 
 The [Phase 0 inspection](docs/PROJECT_PROGRESS.md#automated-and-inspection-evidence) records the original scaffold at `14ae569`. The three project apps had empty migration packages and no implemented views or tests. Only admin was routed. Shared templates, static assets and the CSS pipeline arrived in Phase 1.
 
-## Verify Phase 3
+## Verify Phase 4
 
 Stop the watcher before running the build tests. Confirm Django's separate test database is reserved for this project before reusing it. The [verification guide](docs/TESTING_STRATEGY.md#phase-3-pairing) includes database checks and expected results.
 
@@ -84,7 +101,7 @@ npm.cmd test
 .\.venv\Scripts\python.exe -B manage.py test --keepdb --verbosity 2
 ```
 
-Expect 20 Node tests and 38 Django tests. The PostgreSQL test uses `test_flick_share_db`. The development server and tests do not establish production readiness.
+Expect 39 Node tests and 53 Django tests. The PostgreSQL test uses `test_flick_share_db`. The [Phase 4 report](docs/PHASE_4_REPORT.md) includes offline checks, the migration, real browser trials and phone results. Production verification remains separate.
 
 ## Project guide
 
@@ -95,4 +112,4 @@ Expect 20 Node tests and 38 Django tests. The PostgreSQL test uses `test_flick_s
 | Safeguards | [Security and privacy](docs/SECURITY_AND_PRIVACY.md) and [testing strategy](docs/TESTING_STRATEGY.md) |
 | Delivery | [Engineering rules](AGENTS.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [project progress](docs/PROJECT_PROGRESS.md) |
 
-Each phase needs explicit human approval. Phase 4 awaits approval.
+Each phase needs explicit human approval. Phase 5 awaits approval.

@@ -1,5 +1,6 @@
 import { copyCode, joinData, phoneAddress, pollDelay, remaining, scanInvitation, scheduler } from "./pairing.mjs";
 import { installScanner } from "./scanner.mjs";
+import { connectionView } from "./connection.mjs";
 
 const byId = id => document.getElementById(id);
 const dialog = byId("connect");
@@ -10,6 +11,7 @@ const badge = byId("pair-badge");
 const title = byId("session-title");
 const detail = byId("pair-details");
 const code = byId("code");
+const retryButtons = [byId("retry"), byId("join-retry")].filter(Boolean);
 const countdown = byId("countdown");
 const name = byId("device-name");
 const type = byId("device-type");
@@ -23,7 +25,10 @@ let state = { status: "IDLE" };
 let failures = 0;
 let noticeTimer, ticker;
 let busy = false;
+let joinInterrupted = false;
+let leaving = false;
 let scanner;
+const connection = connectionView(post, () => request("current"));
 
 if (!dialog && !phoneAddress(location)) {
     byId("invite-help").hidden = true;
@@ -92,6 +97,8 @@ function render(data) {
     const paired = data.status === "PAIRED";
     const approve = pending && data.me.role === "RECEIVER";
     state = data;
+    if (data.status !== "PAIRED") leaving = false;
+    if (!leaving) connection.authorize(data);
     if (changed) clearInvite();
     if (data.qr) {
         const address = phoneAddress(location, data.local_only);
@@ -125,13 +132,8 @@ function render(data) {
         badge.textContent = "Waiting for a request";
         const local = !phoneAddress(location, data.local_only);
         title.textContent = local ? "This computer only" : "Invite one device";
-        if (local) {
-            detail.textContent = "Use the code on Send in a separate browser profile.";
-        } else if (location.protocol === "http:") {
-            detail.textContent = "In Send, tap Scan QR code. Press the shutter and confirm the photo. On iPhone, tap Use Photo. Keep this invitation private.";
-        } else {
-            detail.textContent = "Scan with the other device’s camera or enter the code on Send. Keep this invitation private.";
-        }
+        detail.textContent = local ? "Use the code on Send in a separate browser profile."
+            : "On your phone, open Send and tap Connect Device. Enter all six digits, then tap Request pairing. Keep the code private.";
         if (!data.qr) detail.textContent = "The previous code is hidden after reload. Regenerate to display a new invitation.";
         if (data.qr) announce("Pairing invitation created.");
     } else if (pending) {
@@ -142,8 +144,8 @@ function render(data) {
         announce(approve ? "Join request received." : "Pairing requested.");
     } else if (paired) {
         badge.textContent = "Devices paired";
-        title.textContent = "Transfer connection coming in Phase 4";
-        detail.textContent = "No peer-to-peer connection yet. File transfers are unavailable. Keep both pages visible to stay paired.";
+        title.textContent = "Your devices";
+        detail.textContent = "Keep both pages visible. File transfers are unavailable.";
         announce("Pairing accepted.");
     } else if (data.message) {
         badge.textContent = data.status === "EXPIRED" ? "Expired" : "Closed";
@@ -177,26 +179,38 @@ function refresh() {
 
 function request(action, body = {}) {
     if (document.hidden || busy) return;
+    if (action === "disconnect") {
+        leaving = true;
+        connection.close(true);
+    }
     const passive = action === "current" || action === "status";
     if (!passive || action === "current") setBusy(true);
-    byId("retry").hidden = true;
+    for (const button of retryButtons) button.hidden = true;
     requests.run(signal => post(action, body, signal), data => {
         setBusy(false);
         if (failures || !passive || !dialog?.open) error();
         failures = 0;
         render(data);
+        if (leaving) error("Local channel closed. Tap Disconnect again to end the pairing on both devices.");
+        if (joinInterrupted && action === "current" && data.status === "IDLE" && dialog?.open) {
+            error("Connection restored. Check the current code on the laptop and tap Request pairing again.");
+        }
+        joinInterrupted = false;
         requests.schedule(refresh, pollDelay(data.status, 0));
     }, issue => {
         setBusy(false);
         if ([409, 410].includes(issue.status) || issue.code === "unauthorized") {
+            if (issue.status === 410 || issue.code === "unauthorized") connection.close();
             request("current");
             return;
         }
         if (!issue.status || issue.code === "temporary") {
+            if (action === "join") joinInterrupted = true;
             const delay = pollDelay(state.status, ++failures);
-            error(delay ? "Network error. Checking pairing status again…" : "Unable to check pairing. Check your network and retry.");
+            error(delay ? "Connection interrupted. Checking pairing status again…"
+                : "Can’t reach the laptop. Check that the Wi-Fi test is running and both devices are on the same network.");
             if (failures === 1) announce("Network error.");
-            byId("retry").hidden = delay !== null;
+            for (const button of retryButtons) button.hidden = delay !== null;
             if (delay) requests.schedule(() => request("current"), delay);
             return;
         }
@@ -242,7 +256,7 @@ for (const action of ["disconnect", "regenerate"]) {
 byId("copy").addEventListener("click", async () => {
     announce(await copyCode(navigator.clipboard, byId("digits").textContent));
 });
-byId("retry").addEventListener("click", () => {
+for (const button of retryButtons) button.addEventListener("click", () => {
     failures = 0;
     request("current");
 });
@@ -261,9 +275,11 @@ if (dialog) {
         scanner.setReady(!!invitation);
         byId("manual-field").hidden = !!invitation;
         byId("qr-prompt").hidden = !invitation;
-        document.querySelector('[data-open="connect"]').click();
+        dialog.showModal();
         if (!invitation) error("Invalid QR invitation. Enter a code instead.");
     }
+    // An explicitly chosen manual join must never reuse an earlier invitation link.
+    document.querySelector('[data-open="connect"]').addEventListener("click", manualEntry);
 }
 
 function pause() {
@@ -273,6 +289,7 @@ function pause() {
 }
 document.addEventListener("visibilitychange", () => document.hidden ? pause() : request("current"));
 window.addEventListener("pagehide", () => {
+    connection.close();
     pause();
     clearInvite();
     if (dialog) {

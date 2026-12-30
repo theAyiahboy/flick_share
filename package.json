@@ -8,7 +8,7 @@
     "prewatch": "node scripts/prepare-qr.cjs",
     "build": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --minify",
     "watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --watch",
-    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs tests/pairing.test.cjs"
+    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs tests/pairing.test.cjs tests/webrtc.test.cjs"
   },
   "repository": {
     "type": "git",

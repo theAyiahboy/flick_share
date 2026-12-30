@@ -1,12 +1,12 @@
 # Flick Share project progress
 
-**29 December 2026 · PHASE 3 — READY FOR TRUSTED LAN VERIFICATION**
+**30 December 2026 · PHASE 4 COMPLETE — READY FOR HUMAN VERIFICATION**
 
-The developer accepted Phase 2 and authorized Phase 3. Pairing works on loopback. Local security remediation is verified. A phone reached Send over home Wi-Fi. Scanning and receiver approval on the physical devices still need confirmation. Phase 4 is pending explicit approval.
+The developer authorized Phase 4 and confirmed **Test acknowledged** in both directions between iPhone Safari and Windows after manual pairing. See the [implementation report](PHASE_4_REPORT.md). QR troubleshooting is paused at the developer’s request. Phase 5 requires separate approval.
 
 [Roadmap](DEVELOPMENT_ROADMAP.md) · [Verification guide](TESTING_STRATEGY.md) · [Security remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation)
 
-Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 4–10.
+Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 5–10.
 
 ## Phase 0 — Onboarding
 
@@ -174,7 +174,7 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 ## Phase 3 — Pairing
 
-**PHASE 3 — READY FOR TRUSTED LAN VERIFICATION · 29 December 2026.** Objective — authorize a temporary receiver and one approved sender. **Commit** — began clean on `main` at `e463433`. No Phase 3 changes staged, committed or pushed.
+**PHASE 3 — MANUAL PAIRING VERIFIED · 30 December 2026.** Objective — authorize a temporary receiver and one approved sender. **Git** — began on `main` at `e463433`. The 30 December manual pairing follow-up is unstaged on top of `9d32960`.
 
 **Initial findings** — the initial Phase 3 review found matching historical credentials and elevated PostgreSQL privileges. The latest status appears below.
 
@@ -197,7 +197,7 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 **Human verification** — follow the [phone walkthrough](TESTING_STRATEGY.md#loopback-and-physical-walkthrough) on a trusted private network. Record device, browser, date, outcomes, accessibility feedback and discrepancies without credentials. Phase 4 requires separate approval.
 
-**Checklist** — 62 of 63 implementation items verified within the local scope. The physical device trial remains pending. The separate pairing key is in an ignored private file. The future signature throw and catch requirement is documented in product, UI, architecture, risk and roadmap guides.
+**Checklist** — 62 of 63 items verified. Physical verification is partial. Manual pairing passed on iPhone Safari and Windows. QR and the remaining device scenarios are still open. The separate pairing key is in an ignored private file. The future signature throw and catch requirement is documented in product, UI, architecture, risk and roadmap guides.
 
 ### Phone connectivity follow-up · 29 December 2026
 
@@ -219,6 +219,17 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 - The developer saw the iPhone Safari camera preview without an in-app permission question. Pointing at the laptop QR did not trigger detection. The home HTTP page receives the photo only after confirmation. Added an explicit camera choice, Not now for manual entry, mode-specific instructions on Send and shutter guidance on Receive. Enlarged the displayed QR and added a higher detail center pass after a missed photo. Live video alternates full and center views.
 - The developer authorized a new ten-minute home Wi-Fi test at 17:42. Verified the temporary Private-profile inbound rule, updated scanner assets, admin exclusion and CSRF rejection. The developer confirmed that the new permission question appeared and that the first attempt involved pointing at the QR without pressing the shutter.
 - Passed 38 Django tests against the verified isolated database, 23 Node tests including the consent and frame checks, and four offline remediation tests. Django checks and migration consistency passed. Headless Chrome decoded the rendered sample at 1024, 1366 and 1920 pixel viewport widths across dark and light modes. The [scanner walkthrough and evidence](TESTING_STRATEGY.md#in-app-scanner-evidence) distinguish browser simulation from the iPhone test.
+
+- The developer subsequently confirmed that the photo returned without a successful join. No specific failure message was isolated. Added a smaller image pass and an in-page decoder fallback before QR work was paused. The simulated worker-failure case passed. An additional browser run was blocked by an automatic approval quota error. No successful physical QR pairing is claimed.
+
+### Manual pairing and Wi-Fi recovery · 30 December 2026
+
+- Prioritized Connect Device and the manual code on both pages. A fresh manual attempt discards any prior invitation link. The six-digit field keeps leading zeros and opens first. Updated the [manual instructions](../README.md#pair-with-six-digits).
+- The previous iPhone window was confirmed closed with the original Public profile and zero temporary rules. In a new ten-minute manual trial, the phone reported a network error. The server had stopped with guard code 23. A restart within that window stopped after losing the laptop address. Windows recorded repeated driver disconnects. On each early exit the rule was gone and the profile was still Private. Restored and verified Public on the same Wi-Fi. No driver settings were changed.
+- Added a second profile lookup, outage handling and restoration retries. The launcher pauses the scoped rule when a profile or address disappears. A different network or non-private category ends the test. Reconnection does not extend its deadline. The phone now offers a connection check inside the open dialog and retains its code after a failed request.
+- Ran `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-PhonePairing.ps1` after correcting a test variable that conflicted with PowerShell's built-in home directory variable. All offline guard decisions passed. The launcher dry run passed. The first Django run caught two missing UI disclosures. Restored them and passed all 39 isolated Django tests, including the new two-client manual join with CSRF enforcement. Passed 23 Node and four offline remediation tests. See [recovery evidence](TESTING_STRATEGY.md#recovery-after-a-wi-fi-interruption) for the browser trial.
+
+- **Physical success.** In a fresh approved ten-minute trial, the developer entered the manual code on iPhone Safari, accepted on the Windows laptop and reported **Devices paired** on both screens. No driver disconnect was observed during the successful join. The interrupted-request recovery test was simulated. Browser versions and the laptop browser were not supplied.
 
 ### Security readiness
 
@@ -294,7 +305,7 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 - [x] Tailwind compilation passed.
 - [x] Browser verification completed where available.
 - [x] Local network testing instructions provided.
-- [ ] **Pending** — Physical smartphone verification. Use the restricted private LAN procedure.
+- [ ] **Partial** — Physical smartphone verification. Manual code entry and receiver approval passed. QR and remaining walkthrough scenarios are pending.
 - [x] Documentation updated.
 - [x] Realistic throw-to-share requirement documented.
 - [x] No unauthorized WebRTC implementation introduced.
@@ -303,12 +314,18 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 ## Phase 4 — WebRTC communication
 
-**Pending · Commit unavailable.** Objective — establish a usable data channel. Known issues include NAT restrictions, relay availability and polling cost.
+**PHASE 4 COMPLETE — READY FOR HUMAN VERIFICATION · 30 December 2026.** The [implementation report](PHASE_4_REPORT.md) contains exact commands, observations, risks and a change map. Work remains unstaged on `main` at `9d32960`.
 
-- [ ] Implement authorized SDP and ICE exchange, ordered polling, timeouts, STUN configuration and peer lifecycle.
-- [ ] Automated verification — test isolation, limits, ordering, duplicates, state changes and timer cancellation. Expect no polling after termination.
-- [ ] Human verification — exchange a test message between real browsers and exercise loss, closure and retry across networks.
-- [ ] Accept when P2 holds and readiness always reflects a usable channel.
+- [x] Reviewed credential rotation, ignored files, restricted PostgreSQL roles and Phase 3 phone evidence. Preserved CSRF and participant cookie scope.
+- [x] Reviewed and applied the additive signaling migration. Implemented authorized inbox, publication, rate limits, cursor, duplicate detection, generation restart, expiry and bounded cleanup. Initial dry run found zero eligible development messages.
+- [x] Deterministic offer and answer, queued ICE, optional STUN, future TURN boundary, glare handling, timeouts, stale-work guards, real channel creation and resource cleanup implemented.
+- [x] Reliable control protocol, two-way handshake, bounded validation, heartbeat RTT, test notification, correlated acknowledgement, diagnostics, disconnect and bounded fresh-generation recovery implemented. File selection and themes preserved.
+- [x] Passed 53 Django tests including concurrency, 39 Node tests including 16 WebRTC logic tests, four offline remediation tests and the Windows guard suite. System checks, migration consistency, Tailwind build and whitespace checks passed.
+- [x] Real browser trials — Chrome to Chrome and Chrome to Edge. Bidirectional acknowledgements, receiver reload recovery, simulated lost HTTP response, server revocation and explicit closure verified. See [measurements](PHASE_4_REPORT.md#measurement-conditions).
+- [x] Physical device — developer confirmed **Test acknowledged** on iPhone Safari and Windows in both directions. An initial profile change stopped the first launcher. Verified the original network identity before restarting for the remaining time. No external ICE provider was configured.
+- [x] Verified at 10:40:30 that the last test ended with Public restored, no temporary rule, no listener on port 8001 and Windows Firewall enabled. Known-value checks on 132 Git-visible files returned zero matches.
+- [x] Documented protocol evolution for consent, throw and catch. No file transmission, motion or deployment implemented.
+- [ ] **Awaiting human verification** — optional phone RTT reading, phone refresh and network interruption, additional browsers, screen-reader review, other network combinations and final developer acceptance. The developer skipped the extra phone check. Physical QR remains deferred.
 
 ## Phase 5 — Transfer engine
 

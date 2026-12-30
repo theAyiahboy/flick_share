@@ -15,10 +15,10 @@
         <p id="no-files" class="small py-4 text-center">No files selected yet.</p>
         <template id="file-template">{% include "components/file.html" %}</template>
         <div id="sender-setup" class="row wrap border-t border-line pt-5">
-            <p class="small flex-1">Pair with a receiver here to keep your selection. Phase 3 supports pairing only.</p>
+            <p class="small flex-1">Choose Connect Device to enter the receiver’s six-digit code. Phase 3 pairing and the Phase 4 connection test work without files.</p>
             <div class="actions scan-actions">
-                <button type="button" class="button" id="scan-open" aria-haspopup="dialog">{% include "components/icon.html" with name="scan" %}Scan QR code</button>
-                {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" variant="secondary" %}
+                {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" %}
+                <button type="button" class="button secondary" id="scan-open" aria-haspopup="dialog">{% include "components/icon.html" with name="scan" %}Scan QR code</button>
             </div>
         </div>
     </section>
@@ -28,7 +28,7 @@
 <dialog id="connect" aria-labelledby="connect-title" aria-describedby="connect-info">
     <div class="dialog-body">
         {% include "components/dialog_heading.html" with id="connect-title" heading="Connect a device" %}
-        <p class="small" id="connect-info">Open Receive on the other device. Check the invitation before you request access.</p>
+        <p class="small" id="connect-info">On the other device, open Receive and choose Create invitation. The receiver must approve your request.</p>
         <section class="scanner" aria-labelledby="scan-question" hidden>
             <h3 id="scan-question" class="subheading">Use your camera for this scan?</h3>
             <p class="small" id="scan-guide"></p>
@@ -44,17 +44,18 @@
             <input type="file" accept="image/*" capture="environment" aria-label="Take QR photo" hidden>
             <input type="file" accept="image/*" aria-label="Choose QR image" hidden>
         </section>
-        {% include "components/device_fields.html" %}
         <div id="qr-prompt" hidden>
             <span class="status">{% include "components/icon.html" with name="scan" %}QR invitation ready</span>
             <button type="button" class="text-link" id="manual">Use a code instead</button>
         </div>
         <label class="field" id="manual-field">Six-digit pairing code
-            <input type="text" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" spellcheck="false" placeholder="••••••">
+            <input type="text" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" spellcheck="false" placeholder="••••••" autofocus>
         </label>
-        <button class="text-link" type="button" id="scan-instead">Scan QR code instead</button>
+        {% include "components/device_fields.html" %}
         <p class="notice-error small" id="join-error" role="alert" hidden></p>
+        <button class="button secondary" type="button" id="join-retry" hidden>Check connection</button>
         <button class="button" type="button" id="join" disabled>Request pairing</button>
+        <button class="text-link" type="button" id="scan-instead">Scan QR code instead</button>
     </div>
 </dialog>
 {% endblock %}

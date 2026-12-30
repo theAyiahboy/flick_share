@@ -1,6 +1,6 @@
 # Product requirements
 
-**Flick Share · Select. Shake. Share.** This is the target product. The [tracker](PROJECT_PROGRESS.md) contains implementation evidence. Phase 3 supports local pairing and file selection. Transfers remain planned.
+**Flick Share · Select. Shake. Share.** This is the target product. The [tracker](PROJECT_PROGRESS.md) contains implementation evidence. Phase 4 supports pairing, local selection and encrypted peer control messages. Transfers remain planned.
 
 ## Who and why
 
@@ -25,7 +25,7 @@ The receiver sees the offer in real time and authorizes payload transmission sep
 | ID | Capability | A reviewer must be able to see |
 | --- | --- | --- |
 | P1 | Pairing | A five-minute QR invitation or six-digit code permits one pending request. Approval is required before pairing. An expired, replayed, throttled or already claimed invitation cannot add a participant. Either peer can explicitly end the session. |
-| P2 | Connection | Waiting, negotiating, ready, temporarily disconnected, failed and closed states reflect the actual connection. A network failure offers a safe retry or a fresh session and a troubleshooting link. |
+| P2 | Connection | Show readiness only after approval, connected transport, an open channel and mutual handshake. Test Connection must yield a remote notification and a measured reply. An interruption must offer bounded recovery or a fresh session. Preserve the file selection in the open page. |
 | P3 | Selection | File picker supports single and multiple selection. Desktop drop has an equivalent button. Show safe names, types, sizes, count and total, update on removal and explain limits before offering. |
 | P4 | Consent | Send requires a valid pair, open channel, valid selection and idle transfer. One action yields one offer. The receiver sees the manifest, can accept or reject and must approve a changed selection again. |
 | P5 | Transfer | Send bounded binary chunks with backpressure. Show per-file and total bytes, measured speed and an estimate when meaningful. Handle empty files, multiple files, cancellation, interruption and malformed data explicitly. |

@@ -1,6 +1,18 @@
 .pair-layout { display: grid; gap: 1.25rem; align-items: center; grid-template-columns: minmax(0,1fr); }
 #sender-setup { align-items: stretch; flex-direction: column; }
 .scan-actions .button { padding-inline: .8rem; }
+#connection { padding: 1rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+#connection > * + * { margin-top: .9rem; }
+.link-heading { display: flex; align-items: center; gap: .8rem; }
+.link-heading .tile { flex: none; }
+#connection[data-state="READY"] .tile { color: var(--success); background: var(--success-bg); }
+.link-readings { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.link-readings strong { display: block; font-size: 1.1rem; text-transform: capitalize; }
+#connection summary { cursor: pointer; padding-block: .65rem; font-weight: 650; }
+#connection dl { margin-block: .4rem; }
+#connection dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; padding-block: .4rem; border-top: 1px solid var(--line); font-size: .875rem; }
+#connection dd { font-variant-numeric: tabular-nums; color: var(--accent); }
+#link-incoming, #link-result { overflow-wrap: anywhere; color: var(--accent); }
 .scanner { background: var(--page); padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
 .scanner .row { gap: .5rem; }
 .scanner .small, .scanner .button, .scanner-video { margin-top: .75rem; }
