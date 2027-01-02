@@ -1,0 +1,62 @@
+.flight-stage {
+    position: relative; isolation: isolate; display: grid; place-items: center;
+    min-height: clamp(14rem,36svh,19rem); margin-block: 1rem;
+    border-radius: 1.2rem; border: 1px solid var(--line);
+    background-color: var(--page);
+    background-image: radial-gradient(color-mix(in srgb, var(--primary) 15%, transparent) 1px,transparent 1px);
+    background-size: 17px 17px;
+}
+.flight-stage.flying { z-index: 80; }
+.flight-orbit, .flight-target {
+    position: absolute; border-radius: 50%; width: min(76%,14rem); aspect-ratio: 1;
+    border: 1px solid color-mix(in srgb, var(--primary) 17%, transparent);
+}
+.flight-target {
+    width: min(64%,11rem); border-style: dashed;
+    background: color-mix(in srgb, var(--tint) 64%, transparent);
+    box-shadow: 0 0 0 calc(var(--impact,0) * 1.5rem) color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#flight-label { position: absolute; font-size: .8rem; font-weight: 700; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+.flight-card {
+    --chip: #5942d2; position: relative; width: min(75%,14.5rem);
+    transform-origin: center 58%; transition: transform 140ms ease-out;
+}
+.flight-stage.flying .flight-card { will-change: transform; transition: none; pointer-events: none; }
+.flight-card[data-kind="image"] { --chip: #087667; }
+.flight-card[data-kind="video"] { --chip: #9445b3; }
+.flight-card[data-kind="audio"] { --chip: #b12c69; }
+.flight-card[data-kind="pdf"] { --chip: #c13937; }
+.flight-card[data-kind="word"] { --chip: #245ac3; }
+.flight-card[data-kind="archive"] { --chip: #96600a; }
+.flight-face,.flight-card[data-kind="bundle"]::before,.flight-card[data-kind="bundle"]::after {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 1.4rem;
+    box-shadow: 0 calc(14px * var(--shade,1)) 28px #26207120, 0 3px 6px #24196510;
+}
+.flight-card[data-kind="bundle"]::before,.flight-card[data-kind="bundle"]::after {
+    position:absolute; inset:0; content:""; transform:translate(-5px,-2px) rotate(-9deg);
+    background: color-mix(in srgb, var(--chip) 24%, var(--surface));
+}
+.flight-card[data-kind="bundle"]::after { transform:translate(4px,0) rotate(7deg); background:var(--tint); }
+.flight-face {
+    position:relative; z-index:1; display:grid; justify-items:start; gap:.25rem; padding:1.1rem;
+    background-image:linear-gradient(145deg,color-mix(in srgb,var(--chip) 9%,transparent),transparent 65%);
+}
+.flight-face bdi { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; font-size:1.02rem; }
+.flight-symbol {
+    display:grid; place-items:center; width:3.5rem; height:3.5rem; color:white;
+    background:var(--chip); border-radius:1rem; box-shadow:inset 0 2px 2px #ffffff38,0 4px 8px #24208417;
+}
+.flight-type { font-size:.69rem; letter-spacing:.09em; text-transform:uppercase; color:var(--secondary); margin-top:.4rem; font-weight:700; }
+.flight-size { font-size:.83rem; font-variant-numeric:tabular-nums; color:var(--secondary); }
+.flight-stage:is([data-mode=target],[data-mode=departed],[data-mode=incoming]:not(.flying)) .flight-card { visibility:hidden; }
+.flight-stage:not([data-mode=target],[data-mode=departed]) #flight-label { visibility:hidden; }
+#flight-caption { text-align:center; min-height:1.5rem; color:var(--accent); font-weight:600; }
+#launch-options,.motion-controls,#motion-preferences { margin-top:1rem; }
+.flight-options summary,.motion-debug summary { cursor:pointer; font-size:.92rem; font-weight:600; padding:.6rem 0; }
+#motion-preferences select { width:100%; min-width:0; }
+.motion-debug { border-top:1px solid var(--line); padding-top:.5rem; }
+#motion-metrics { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.35rem; font-size:.85rem; margin-top:.75rem; font-variant-numeric:tabular-nums; }
+#motion-metrics dt { text-transform:capitalize; color:var(--secondary); }
+#motion-metrics dd { text-align:right; overflow-wrap:anywhere; }
+#transfer:has(#throw-view:not([hidden])) > .actions { margin-top:.8rem; }
+@media (prefers-reduced-motion: reduce) { .flight-card { transition:none; } }

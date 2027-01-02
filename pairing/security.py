@@ -68,6 +68,8 @@ def retry_after(action, source):
     # Commit even if a later lookup, validation or state transition fails.
     if action == "join":
         return consume(f"join:{source}", 10, 60) or consume("join:all", 100, 60)
+    if action == "nearby":
+        return consume(f"nearby:{source}", 20, 60) or consume("nearby:all", 120, 60)
     if action in {"create", "regenerate"}:
         return consume(f"create:{source}", 10, 300) or consume("create:all", 100, 300)
     return 0

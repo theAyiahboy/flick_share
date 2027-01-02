@@ -1,5 +1,13 @@
 # Testing strategy
 
+## Phase 6 throw and automatic receipt
+
+Follow [Windows verification](PHASE_6_REPORT.md#windows-verification) and [device steps](PHASE_6_REPORT.md#phone-and-laptop). Use separate test profiles. Test discoverable and private invitations, cross-origin denial, matching labels, one-time grants, receiver review, hidden tabs, interruption, receipt without clicks, blocked download recovery and corrupt data. Use [trusted HTTPS](HTTPS_DEVICE_TESTING.md) for sensors. Run PostgreSQL suites and browser benchmarks serially. Review mode uses a separate offer, receiver decision and sender launch.
+
+## Phase 5 transfer
+
+[Phase 5 checks](PHASE_5_REPORT.md#windows-verification) are the historical baseline. The [current harness](PERFORMANCE_BENCHMARKS.md) also measures synchronized motion. Keep unit, simulated sensor, real browser and physical observations separate.
+
 ## Phase 4 communication
 
 Follow the [Windows commands and physical walkthrough](PHASE_4_REPORT.md#windows-verification). The [signaling contract](SIGNALING_API.md), [transport lifecycle](WEBRTC_ARCHITECTURE.md) and [protocol](COMMUNICATION_PROTOCOL.md) define the success conditions. Keep production, local PostgreSQL tests, browser simulation, real desktop communication and physical-device evidence separate. The following Phase 3 sections retain the security and network setup details.
@@ -76,7 +84,7 @@ Start with two separate, visible browser profiles on the laptop at `http://127.0
 
 1. **QR** — After the LAN gate below, create a fresh invitation on Receive. Open Send on the phone at the same address and port. Tap Scan QR code. Verify the consent screen appears before any camera opens. Choose Not now and confirm manual entry is focused. Retry. In Photo mode press Open camera for one photo, center the entire code, press the shutter and confirm the picture with Use Photo on iPhone. Test image selection separately. On a supported secure page test Start live scan, permission denial and cancellation. Check the camera indicator disappears, a different site’s QR is rejected, the file list stays intact and no join occurs before Request pairing. Also test the native camera link with a new invitation. Verify the origin, open Send, check that the fragment disappears and confirm no join request reaches the laptop before tapping Request pairing. Confirm the five-minute countdown.
 2. **Manual** — Create another invitation after disconnecting. Use Copy code in a secure context or select the digits manually if clipboard access is denied. On the phone open Send at the same origin. Choose Connect Device. Confirm the six-digit input receives focus, the camera stays closed and no file selection is needed. Enter all six digits including leading zeros, edit the phone name and request pairing.
-3. **Approval** — Confirm the phone shows waiting, the laptop shows its self-reported name and type, and the QR and code disappear. Check the actual device in person. Accept on the laptop. Check both names, both types and paired status. Follow the Phase 4 instructions to verify peer readiness and real test messages. File transfer remains unavailable.
+3. **Approval** — Confirm the phone shows waiting, the laptop shows its self-reported name and type, and the QR and code disappear. Check the actual device in person. Accept on the laptop. Check both names, both types and paired status. Follow the Phase 4 instructions to verify peer readiness and real test messages. A separate offer and consent are required for files.
 4. **Rejection** — Repeat with a fresh invitation and choose Reject. Confirm rejection on both sides. Retry the old code. It must fail. No request should be silently approved.
 5. **Invalid code** — Submit an incomplete entry and confirm browser validation. On an isolated instance with one invitation, change one digit. Confirm the generic unavailable response and no participant. Avoid exhausting the shared budget.
 6. **Expiry** — Leave an invitation unused for five minutes and then try the code and original link. Verify the expired state on Receive and generic refusal on Send. Repeat with a pending join left unapproved. A previously approved pair with both pages visible must survive its original invitation deadline.
@@ -92,6 +100,37 @@ Start with two separate, visible browser profiles on the laptop at `http://127.0
 **Local security [remediation verified](SECURITY_AND_PRIVACY.md#phase-3-remediation).** Use synthetic data on a trusted private network only. Avoid public, guest or untrusted networks, tunnels and port forwarding. The network test result is recorded in the [tracker](PROJECT_PROGRESS.md).
 
 #### Windows home Wi-Fi launcher
+
+Choose one mode. The default is timed. To keep testing until explicitly stopped, use ordinary PowerShell on the trusted home network only, with the laptop's current Wi-Fi IPv4 address. Other devices on that subnet can reach the development site for the entire session. Do not mix `-Minutes` and `-UntilStopped`. Keep the laptop awake. Individual pairing and consent deadlines still apply.
+
+```powershell
+$addresses = @(Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4 -AddressState Preferred)
+if ($addresses.Count -ne 1) { throw 'Check the active Wi-Fi interface and select a single trusted IPv4 address.' }
+$ip = $addresses[0].IPAddress
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Start-PhonePairing.ps1 -Address $ip -AllowHomeWifi -UntilStopped -WhatIf
+if ($LASTEXITCODE) { throw 'Check the Wi-Fi address and network profile.' }
+# Continue only after verifying the proposed home subnet.
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Start-PhonePairing.ps1 -Address $ip -AllowHomeWifi -UntilStopped
+```
+
+From the same Windows sign-in and project folder in another PowerShell window, stop the launcher before leaving Wi-Fi. The local stop signal does not create a network endpoint. Give the guard time to close the port and restore the original profile. If Wi-Fi is lost the rule pauses. A sustained profile change stops the guard. After a crash or forced reboot, check for a stale rule before restarting.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Start-PhonePairing.ps1 -Stop
+```
+
+#### If the phone cannot open the page
+
+The manual-stop setting removes the timer. It does not follow the laptop to a different network. After a move or address change, check the laptop's current Wi-Fi address and the listener in PowerShell.
+
+```powershell
+Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4 -AddressState Preferred | Select-Object IPAddress
+Get-NetTCPConnection -LocalPort 8001 -State Listen -ErrorAction SilentlyContinue | Select-Object LocalAddress
+```
+
+If the listener is missing, verify that the new Wi-Fi is trusted before starting the launcher again. If the addresses differ, stop the old trial first. Use the new printed Send and Receive links, including the scheme and port. Discard the old invitation and QR. On HTTPS the certificate must match the current address. Keep Windows Firewall enabled.
+
+#### Timed alternative and shared safeguards
 
 Use only when you trust **all devices on the home subnet** and approve a temporary Windows Private network profile. Keep the phone and laptop on the same home Wi-Fi and turn off the phone hotspot. A loopback QR sends a phone to itself. The normal local Receive page now shows a local code for same-computer testing and hides the loopback QR. Leave the ordinary local server running if desired.
 
@@ -186,7 +225,7 @@ The six Django and two CSS tests from Phase 1 remain intact. `core/test_ui.py` c
 1. Visit [all seven routes](../README.md#explore-the-interface) in Chrome and Edge. In DevTools, open Console and Network. Confirm no unexpected errors, failed resources or third-party requests. Try the two home actions, all desktop links, then More on mobile. Check the current section indicator, back navigation and the Privacy link.
 2. Tab from the page start. The skip link should appear and Enter should move to main. Open the appearance dialog by keyboard. Tab inside, press Escape and confirm focus returns. Check the mobile More and Connect Device dialogs similarly. Test zoom, touch and a screen reader where available. Enable reduced motion and verify transitions are disabled.
 3. In Send select multiple harmless files and then add another. Drop files from desktop. Check names, type, sizes, total count, zero-byte files, long names, removal and clearing. Files accumulate even when names repeat. Totals sum raw bytes before decimal formatting. No selected file should generate an upload or metadata request. Reload or leave and return to confirm the list clears. Connect Device must clearly indicate Phase 3. Never enter a real code.
-4. In Settings switch between Light, Dark and System. Reload and change pages. Change the OS preference in System and verify the page follows it. Check the header switcher and a second tab. With site storage denied expect a page-only change. Only `flick-share.theme` should be written to LocalStorage. Confirm other settings are disabled.
+4. In Settings test the theme and sharing controls with persistence allowed and denied. Theme uses `flick-share.theme`. Sharing uses `flick.sharing.v1`. Verify reset, memory-only fallback, disabled history and no stored samples or automatic pairing permission.
 5. Ensure Receive has no usable code and History has no sample record. Use Preview's menu, arrows and browser Back for all 16 examples. Confirm the sample label stays clear, progress is static and operational controls are disabled. Help should explain available and planned behavior separately.
 
 ### Responsive and visual evidence

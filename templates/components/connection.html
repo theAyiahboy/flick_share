@@ -6,13 +6,13 @@
             <p class="small" id="link-info"></p>
         </div>
     </div>
+    <div {% if not motion_diagnostics %}hidden{% endif %}>
     <div class="link-readings">
         <div><span class="small">Data channel</span><strong id="link-channel">Waiting</strong></div>
         <div><span class="small">Round trip</span><strong class="tabular-nums" id="link-rtt">—</strong></div>
     </div>
     <div class="actions">
         <button id="link-test" type="button" class="button" disabled>{% include "components/icon.html" with name="link" %}Test Connection</button>
-        <button id="link-reconnect" type="button" class="button secondary" hidden>Reconnect</button>
     </div>
     <p class="small" id="link-result" role="status" hidden></p>
     <p class="small" id="link-incoming" role="status" hidden></p>
@@ -31,6 +31,8 @@
             <div><dt>Signaling requests</dt><dd id="link-count"></dd></div>
             <div><dt>Last signaling request</dt><dd id="link-http"></dd></div>
         </dl>
-        <p class="small">Round trip measures a reply from the other device. File speed is unavailable.</p>
+        <p class="small">Round trip measures a reply from the other device. The transfer panel shows file speed separately.</p>
     </details>
+    </div>
+    <button id="link-reconnect" type="button" class="button secondary" hidden>Reconnect</button>
 </section>

@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @import "./pages.css" layer(components);
 @import "./pairing.css" layer(components);
+@import "./transfer.css" layer(components);
+@import "./flight.css" layer(components);
 @source "../../templates";
 @source "../../static/js";
 

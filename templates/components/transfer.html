@@ -1,0 +1,38 @@
+<section class="panel mt-5" id="transfer" aria-labelledby="tx-title" hidden>
+    <div class="row wrap">
+        <div class="min-w-0">
+            <p class="small"><span id="tx-role"></span> <bdi id="tx-peer"></bdi></p>
+            <h2 id="tx-title" role="status" aria-atomic="true" tabindex="-1"></h2>
+        </div>
+        <span class="status" id="tx-summary"></span>
+    </div>
+    <p id="tx-info" class="small"></p>
+    {% include "components/throw.html" %}
+    <div id="tx-progress" class="tabular-nums" hidden>
+        <div class="row wrap"><strong id="tx-received"></strong><strong id="tx-percent"></strong></div>
+        <div id="tx-meter"></div>
+        <dl class="tx-stats" {% if not motion_diagnostics %}hidden{% endif %}>
+            <div><dt>Speed</dt><dd id="tx-rate"></dd></div>
+            <div><dt>Average</dt><dd id="tx-average"></dd></div>
+            <div><dt>Elapsed</dt><dd id="tx-duration"></dd></div>
+            <div><dt>Time left</dt><dd id="tx-eta"></dd></div>
+        </dl>
+        <p class="small" id="tx-count"></p>
+        <p class="small" id="tx-details" {% if not motion_diagnostics %}hidden{% endif %}></p>
+    </div>
+    <ol id="tx-files"></ol>
+    <p class="small" id="tx-limit"></p>
+    <p class="small" id="tx-save" role="status"></p>
+    <details id="tx-retry" hidden>
+        <summary>Missing a download?</summary>
+        <p class="small">Your browser may ask before saving multiple files. Check Downloads, then save any missing files here.</p>
+        <div class="flow" id="tx-copies"></div>
+    </details>
+    <div class="actions wrap">
+        <button type="button" class="button" id="tx-send" hidden>Offer files</button>
+        <button type="button" class="button" id="tx-accept" hidden>Accept files</button>
+        <button type="button" class="button secondary" id="tx-reject" hidden>Reject</button>
+        <button type="button" class="button secondary" id="tx-cancel" hidden>Cancel transfer</button>
+        <button type="button" class="button secondary" id="tx-again" hidden>Receive Again</button>
+    </div>
+</section>

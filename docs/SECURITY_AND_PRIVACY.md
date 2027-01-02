@@ -147,8 +147,26 @@ The browser decodes the selected photo or camera frames in a local worker, with 
 - Bound HTTP bodies, types, schema, nesting, lengths and request rates. Permit only required signaling data. Reject arbitrary blobs, upload fields and file metadata in these endpoints. A malicious client can submit arbitrary input, so validate before persistence. Never log request bodies, codes, QR URLs, cookies, tokens, passwords, SDP or ICE data. Redact proxy, platform and error logs too. See [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 - Treat labels, file names, MIME types, lengths, local records and control frames as untrusted. Use escaped templates and text nodes. Reject invalid counts and sizes, strip paths and unsafe filename characters for saving and disambiguate collisions. Never interpret received HTML or auto-open files. Require consent, byte checks and checksum verification. A matching checksum cannot make malicious content safe.
 
+## Phase 5 transfer safeguards
+
+Every [offer](FILE_TRANSFER_PROTOCOL.md) requires authorization for the exact batch. Review mode asks each time. Automatic mode requires a prior receiver decision bound to the current participant, session and channel. Check schema, names, count, bytes, sequence and deadlines on both paths. Abort on authorization loss. Never resume an offset. Transport resources remain a concern with hostile peers.
+
+File metadata, digests and bytes stay between browsers. No automatic opening or preview. Downloads use sanitized names and an opaque Blob. Verify SHA-256 before offering a download. A matching hash cannot detect malware or prove who sent a file. Closing or clearing releases page references. Downloads and browser-managed cache or disk artifacts may remain on the device.
+
+### Development Wi-Fi
+
+The [Windows launcher](TESTING_STRATEGY.md#windows-home-wi-fi-launcher) keeps debug off, excludes admin and scopes the firewall rule to the selected private interface, laptop IPv4 address, local subnet, TCP 8001 and Python program. Manual-stop mode keeps this exposure open until stopped. Other Private-profile rules may activate. HTTP bootstrap and pairing are vulnerable to interception. Only use disposable samples with trusted devices. Stop before changing networks and verify cleanup afterward. Never forward this port to the internet. The production diagnostic and historical credential reviews above still apply.
+
 ## What users should know
 
 Explain before pairing that the app temporarily handles device labels, identifiers and network negotiation details. Peers and connection services may learn network addresses. An optional TURN operator can observe traffic timing and volume while relaying encrypted traffic. Disclose the approved providers and retention windows before launch. Keep file contents and file lists on the channel. Limit server data by expiry and [bounded deletion](TECHNICAL_RISKS.md#hosting-and-cleanup).
 
 Propose history off by default. Warn that file names can reveal sensitive information to people using the same browser. Store only selected preferences and optional history metadata, provide deletion and handle storage denial. Never store file contents, tokens or sensor readings in LocalStorage. Process motion locally while armed. See [OWASP browser storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html).
+
+## Automatic receipt and motion
+
+Only enable [visibility](PAIRING_API.md#nearby-devices) on a trusted network. Check the short comparison label in person. Device names are self-reported. The automatic pairing button gives this participant a bounded grant for one channel. It is neither a stored preference nor a general permission to write to disk. Review mode remains available. The receiver charges up to 10 files and one receiver byte allowance across offers. A hidden receiver declines. A fresh channel defaults to review. Clear recovery copies and renew permission only after checking downloads. A malicious authorized sender can consume this allowance. Disconnect to revoke it.
+
+Automatic save requests use verified opaque Blobs and sanitized names. The app never opens files. Examine downloads safely before opening them. Browser download policies remain in force. A digest alone does not establish origin or safety.
+
+The pairing or file picker tap can trigger a native permission prompt. On a supported secure sender, a valid selection with a current receiver grant starts a 45-second motion window automatically. Review mode waits for approval. Users can turn shake off and always use Send. Practice is isolated in Settings. The [gesture design](MOTION_GESTURE_ARCHITECTURE.md) retains only a bounded calibration factor, training flag and user preferences. No raw samples, manifests or paths enter Django. The selected peer receives a bounded presentation description over the control channel. Readings are local in the development view. A valid local HTTPS origin and a separate security review are needed for sensitive use. See [device trust and removal](HTTPS_DEVICE_TESTING.md).

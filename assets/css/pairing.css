@@ -1,5 +1,9 @@
 .pair-layout { display: grid; gap: 1.25rem; align-items: center; grid-template-columns: minmax(0,1fr); }
-#sender-setup { align-items: stretch; flex-direction: column; }
+#sender-setup { max-width: 36rem; margin-inline: auto; }
+#sender-setup .scan-actions { justify-content: center; }
+/* An older cached template nests connection controls inside the picker until JS moves them. */
+.page-title:has(+ section > #sender-setup),
+section:has(> #sender-setup) > :not(#sender-setup) { display: none; }
 .scan-actions .button { padding-inline: .8rem; }
 #connection { padding: 1rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 #connection > * + * { margin-top: .9rem; }

@@ -2,6 +2,10 @@
 
 The additive `pairing.0001_initial` migration creates three PostgreSQL tables alongside the 18 built-in Django migrations. Use timezone-aware UTC dates. No file bytes, manifests, raw invites, participant secrets, user accounts, transfer history or signaling records are added by the pairing app.
 
+## Phase 5 storage boundary
+
+No schema or migration change. The [transfer protocol](FILE_TRANSFER_PROTOCOL.md) runs between authorized browser participants. Offers, names, file identifiers, digests, chunks, progress, download URLs and transfer outcomes never enter the project models. Django continues managing temporary pairing and negotiation records. The browser benchmark uses the pre-existing isolated test database only.
+
 ## Relationships and constraints
 
 | Implemented model | Data and enforcement |

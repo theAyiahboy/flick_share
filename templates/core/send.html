@@ -1,11 +1,20 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Send files · Flick Share{% endblock %}
+{% block title %}Connect a device · Flick Share{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'js/send.js' %}"></script><script type="module" src="{% static 'js/pairing.js' %}"></script>{% endblock %}
 {% block content %}
 <div class="page">
-    {% include "components/page_title.html" with title="Send files" description="Choose files to share. Your selection stays on this page." %}
-    <section class="panel" aria-label="File selection">
+    <div class="page-title"><h1 id="send-heading">Connect a device</h1></div>
+    <section id="sender-setup" class="panel flow text-center" aria-labelledby="send-heading">
+        <img class="mx-auto" src="{% static 'images/receive.svg' %}" width="224" height="134" alt="">
+        <p>Open <strong>Receive</strong> on the other device and create an invitation.</p>
+        <div class="actions scan-actions">
+            {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" %}
+            <button type="button" class="button secondary" id="scan-open" aria-haspopup="dialog">{% include "components/icon.html" with name="scan" %}Scan QR code</button>
+        </div>
+        <p class="small">Choose Connect Device to find nearby devices or enter a six-digit code. Your browser may ask for motion access.</p>
+    </section>
+    <section id="sender-files" class="panel" aria-label="File selection" hidden>
         {% include "components/file_picker.html" %}
         <div class="row mt-4">
             <h2 id="summary" class="subheading tabular-nums" aria-live="polite" aria-atomic="true">0 files · 0 B</h2>
@@ -14,21 +23,19 @@
         <ul id="files" aria-labelledby="summary"></ul>
         <p id="no-files" class="small py-4 text-center">No files selected yet.</p>
         <template id="file-template">{% include "components/file.html" %}</template>
-        <div id="sender-setup" class="row wrap border-t border-line pt-5">
-            <p class="small flex-1">Choose Connect Device to enter the receiver’s six-digit code. Phase 3 pairing and the Phase 4 connection test work without files.</p>
-            <div class="actions scan-actions">
-                {% include "components/action.html" with dialog="connect" label="Connect Device" icon="link" %}
-                <button type="button" class="button secondary" id="scan-open" aria-haspopup="dialog">{% include "components/icon.html" with name="scan" %}Scan QR code</button>
-            </div>
-        </div>
     </section>
     {% include "components/pairing.html" %}
-    <noscript>Enable JavaScript to manage your selection.</noscript>
+    <noscript>Enable JavaScript to connect a device.</noscript>
 </div>
 <dialog id="connect" aria-labelledby="connect-title" aria-describedby="connect-info">
     <div class="dialog-body">
         {% include "components/dialog_heading.html" with id="connect-title" heading="Connect a device" %}
-        <p class="small" id="connect-info">On the other device, open Receive and choose Create invitation. The receiver must approve your request.</p>
+        <p class="small" id="connect-info">Open Receive on the other device and create an invitation.</p>
+        <div class="flow" id="nearby" hidden>
+            <button class="button secondary" id="discover" type="button">Find nearby devices</button>
+            <p class="small" id="nearby-status" role="status"></p>
+            <div class="flow" id="nearby-list"></div>
+        </div>
         <section class="scanner" aria-labelledby="scan-question" hidden>
             <h3 id="scan-question" class="subheading">Use your camera for this scan?</h3>
             <p class="small" id="scan-guide"></p>

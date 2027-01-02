@@ -31,6 +31,52 @@ def post(client, action, data=None, session=None, **options):
                        content_type="application/json", **options)
 
 
+class NearbyTests(TestCase):
+    def test_page_and_search_require_the_real_origin_on_browser_posts(self):
+        browser = Client(enforce_csrf_checks=True)
+        browser.get("/send/")
+        for route in ("current", "nearby"):
+            headers = {"HTTP_X_CSRFTOKEN": browser.cookies["csrftoken"].value}
+            blocked = post(browser, route, HTTP_ORIGIN="null", **headers)
+            self.assertEqual(blocked.status_code, 403)
+            self.assertEqual(blocked.json()["error"]["code"], "csrf")
+            self.assertEqual(post(browser, route, HTTP_ORIGIN="http://testserver", **headers).status_code, 200)
+
+    def test_only_opted_in_names_and_ephemeral_handles_can_be_found(self):
+        receiver, sender = Client(), Client()
+        post(Client(), "create", DEVICE)
+        self.assertEqual(post(sender, "nearby").json(), {"devices": []})
+        invitation = post(receiver, "create", {**DEVICE, "visible": "yes"}).json()
+        listing, = post(sender, "nearby").json()["devices"]
+        self.assertEqual(set(listing), {"name", "type", "nearby"})
+        self.assertEqual(listing["name"], DEVICE["name"])
+        self.assertEqual(post(sender, "nearby", HTTP_HOST="localhost").json()["devices"], [])
+        join = {**PHONE, "nearby": listing["nearby"]}
+        result = post(sender, "join", join).json()
+        self.assertEqual(result["status"], State.APPROVAL_PENDING)
+        self.assertEqual(result["match"], post(receiver, "current").json()["match"])
+        self.assertEqual(post(Client(), "nearby").json()["devices"], [])
+        self.assertEqual(post(Client(), "join", join).status_code, 404)
+        self.assertEqual(post(receiver, "accept", {"participant_id": result["me"]["id"]},
+                              invitation["id"]).json()["status"], State.PAIRED)
+
+    def test_stale_or_forged_listings_and_unsafe_requests_cannot_join(self):
+        receiver, sender = Client(), Client()
+        data = post(receiver, "create", {**DEVICE, "visible": "yes"}).json()
+        listing, = post(sender, "nearby").json()["devices"]
+        self.assertEqual(post(Client(enforce_csrf_checks=True), "nearby").status_code, 403)
+        self.assertEqual(post(sender, "nearby", REMOTE_ADDR="203.0.113.8").status_code, 403)
+        self.assertEqual(post(sender, "join", {**PHONE, "nearby": "X"*32}).status_code, 404)
+        self.assertEqual(post(sender, "join", {**PHONE, "nearby": "X"*33}).status_code, 400)
+        post(receiver, "disconnect", session=data["id"])
+        self.assertEqual(post(sender, "join", {**PHONE, "nearby": listing["nearby"]}).status_code, 404)
+
+    @override_settings(PAIRING_LAN_HOST="192.168.1.23", WEBRTC_STUN_URLS=("stun:example.org",))
+    def test_lan_uses_only_local_ice(self):
+        from signaling.views import ice_servers
+        self.assertEqual(ice_servers(), [])
+
+
 class PairingFixture:
     def setUp(self):
         super().setUp()

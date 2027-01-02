@@ -8,7 +8,7 @@
     "prewatch": "node scripts/prepare-qr.cjs",
     "build": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --minify",
     "watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/app.css --watch",
-    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs tests/pairing.test.cjs tests/webrtc.test.cjs"
+    "test": "npm run build && node --test tests/css.test.cjs tests/ui.test.cjs tests/pairing.test.cjs tests/webrtc.test.cjs tests/transfer.test.cjs tests/gesture.test.cjs"
   },
   "repository": {
     "type": "git",
@@ -23,6 +23,7 @@
   },
   "homepage": "https://github.com/theAyiahboy/flick_share#readme",
   "dependencies": {
+    "@noble/hashes": "2.0.1",
     "@tailwindcss/cli": "^4.3.5",
     "jsqr": "1.4.0",
     "tailwindcss": "^4.3.5"

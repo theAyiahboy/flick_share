@@ -26,6 +26,8 @@ MAX_MESSAGES = 128
 
 
 def ice_servers():
+    if settings.PAIRING_LAN_HOST:
+        return []
     # Provision future expiring TURN grants here, never a static TURN password.
     servers = []
     for url in settings.WEBRTC_STUN_URLS:

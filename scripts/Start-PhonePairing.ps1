@@ -1,16 +1,39 @@
 # Launch from an ordinary PowerShell window on a trusted home Wi-Fi network.
 # The UAC process only manages the temporary network rule. Django stays unelevated.
-[CmdletBinding(SupportsShouldProcess)]
+[CmdletBinding(SupportsShouldProcess, DefaultParameterSetName='Timed')]
 param(
-    [Parameter(Mandatory)][ipaddress]$Address,
+    [Parameter(Mandatory,ParameterSetName='Timed')]
+    [Parameter(Mandatory,ParameterSetName='Continuous')][ipaddress]$Address,
     [switch]$AllowHomeWifi,
-    [ValidateRange(1,30)][int]$Minutes = 30,
+    [switch]$Https,
+    [Parameter(ParameterSetName='Timed')][ValidateRange(1,30)][int]$Minutes = 30,
+    [Parameter(Mandatory,ParameterSetName='Continuous')][switch]$UntilStopped,
+    [Parameter(Mandatory,ParameterSetName='Stop')][switch]$Stop,
     [ValidatePattern('^[A-F0-9]{64}$')][string]$ProfileKey,
     [int]$WatchProcess,
     [guid]$RuleId,
     [string]$Program
 )
 $ErrorActionPreference = 'Stop'
+# Only the unelevated launcher listens for the current user's local stop signal.
+# This does not expose a shutdown endpoint to devices on the Wi-Fi network.
+$stopName = 'Local\FlickShare-Phone-' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+if ($Stop) {
+    if (-not $PSCmdlet.ShouldProcess('Flick Share', 'End the home Wi-Fi session')) { return }
+    try { $eventHandle = [Threading.EventWaitHandle]::OpenExisting($stopName) }
+    catch [Threading.WaitHandleCannotBeOpenedException] {
+        Write-Output 'No Flick Share Wi-Fi launcher is running in this Windows session.'
+        return
+    }
+    try { [void]$eventHandle.Set() } finally { $eventHandle.Dispose() }
+    Write-Output 'Stop requested. Keep Wi-Fi connected while Windows restores the original profile.'
+    return
+}
+
+function Test-PairingWindow([bool]$Continuous, [datetime]$Deadline, [double]$Elapsed, [int]$Limit) {
+    return $Continuous -or ([DateTime]::UtcNow -lt $Deadline -and $Elapsed -lt $Limit)
+}
+
 $ip = $Address.IPAddressToString
 if ($ip -notmatch '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
     throw 'Use the laptop IPv4 address on a trusted private Wi-Fi network.'
@@ -95,7 +118,7 @@ if ($WatchProcess) {
     $owner = Get-Process -Id $WatchProcess
     # Count time spent waiting for the UAC prompt against the original window.
     $endUtc = $owner.StartTime.ToUniversalTime().AddMinutes($Minutes)
-    if ([DateTime]::UtcNow -ge $endUtc) { throw 'The requested time window has elapsed.' }
+    if (-not (Test-PairingWindow $UntilStopped $endUtc 0 $Minutes)) { throw 'The requested time window has elapsed.' }
     $ruleName = "FlickShare-Phone-$RuleId"
     $changed = $false
     $created = $false
@@ -127,7 +150,7 @@ if ($WatchProcess) {
         $created = $true
         $paused = $false
         $differentSince = $null
-        while (-not $owner.HasExited -and [DateTime]::UtcNow -lt $endUtc -and $timer.Elapsed.TotalMinutes -lt $Minutes) {
+        while (-not $owner.HasExited -and (Test-PairingWindow $UntilStopped $endUtc $timer.Elapsed.TotalMinutes $Minutes)) {
             Start-Sleep -Seconds 1
             # A radio dropout is recoverable. Suspend only this trial's rule.
             $current = Get-PairingNetworkProfile $index
@@ -150,7 +173,7 @@ if ($WatchProcess) {
             if ($paused) {
                 $returning = Get-NetIPAddress -InterfaceIndex $index -IPAddress $ip -AddressState Preferred -ErrorAction SilentlyContinue
                 if (-not $returning -or $returning.PrefixLength -ne $adapter.PrefixLength) { continue }
-                if ($owner.HasExited -or [DateTime]::UtcNow -ge $endUtc) { break }
+                if ($owner.HasExited -or -not (Test-PairingWindow $UntilStopped $endUtc $timer.Elapsed.TotalMinutes $Minutes)) { break }
                 Enable-NetFirewallRule -Name $ruleName | Out-Null
                 $paused = $false
             }
@@ -179,6 +202,13 @@ if ($WatchProcess) {
 }
 
 if ($admin) { throw 'Start from a non-administrator PowerShell window.' }
+if ($Https) {
+    foreach ($file in 'phone.pem','phone-key.pem') {
+        if (-not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA "FlickShare\TLS\$file") -PathType Leaf)) {
+            throw 'Prepare the trusted local certificate first. See docs/HTTPS_DEVICE_TESTING.md.'
+        }
+    }
+}
 $endUtc = (Get-Process -Id $PID).StartTime.ToUniversalTime().AddMinutes($Minutes)
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root '.venv\Scripts\python.exe'
@@ -189,12 +219,20 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $program -PathType Leaf
 if (Get-NetTCPConnection -LocalPort 8001 -State Listen -ErrorAction SilentlyContinue) {
     throw 'Port 8001 is busy. Stop the previous phone trial first.'
 }
-if (-not $PSCmdlet.ShouldProcess($ip, "Allow Python TCP 8001 from $subnet on this Private profile for up to $Minutes minutes")) { return }
+$duration = if ($UntilStopped) { 'until stopped' } else { "for up to $Minutes minutes" }
+if (-not $PSCmdlet.ShouldProcess($ip, "Allow Python TCP 8001 from $subnet on this Private profile $duration")) { return }
+$createdNew = $false
+$stopSignal = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $stopName, [ref]$createdNew)
+if (-not $createdNew) {
+    $stopSignal.Dispose()
+    throw 'Another Wi-Fi launcher is already active.'
+}
 
 $id = [guid]::NewGuid()
 $arguments = @('-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', ('"' + $PSCommandPath + '"'),
     '-Address', $ip, '-AllowHomeWifi', '-ProfileKey', $key, '-WatchProcess', $PID,
-    '-RuleId', $id, '-Minutes', $Minutes, '-Program', ('"' + $program + '"'))
+    '-RuleId', $id, '-Program', ('"' + $program + '"'))
+if ($UntilStopped) { $arguments += '-UntilStopped' } else { $arguments += @('-Minutes', $Minutes) }
 $guard = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Verb RunAs -WindowStyle Hidden -ArgumentList $arguments -PassThru
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $ruleName = "FlickShare-Phone-$id"
@@ -211,7 +249,13 @@ if (-not $ready) { throw 'The scoped firewall rule was not activated. Check the 
 $env:ALLOWED_HOSTS = $ip
 $env:PAIRING_LAN_HOST = $ip
 $env:DEBUG = 'False'
-$server = Start-Process -FilePath $python -WorkingDirectory $root -WindowStyle Hidden -PassThru -ArgumentList @('-B', 'manage.py', 'runserver', ($ip + ':8001'), '--noreload', '--insecure')
+$scheme = if ($Https) { 'https' } else { 'http' }
+$serverArgs = if ($Https) {
+    @('-B', '-m', 'scripts.phone_https')
+} else {
+    @('-B', 'manage.py', 'runserver', ($ip + ':8001'), '--noreload', '--insecure')
+}
+$server = Start-Process -FilePath $python -WorkingDirectory $root -WindowStyle Hidden -PassThru -ArgumentList $serverArgs
 $listener = $null
 try {
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
@@ -228,11 +272,11 @@ try {
         Start-Sleep -Milliseconds 500
     }
     if (-not $listener) { throw 'Django did not bind the selected Wi-Fi address.' }
-    Write-Host "Laptop  http://$($ip):8001/receive/"
-    Write-Host "Phone   http://$($ip):8001/send/"
-    Write-Host "Press Ctrl+C to end early. The server stops automatically within $Minutes minutes."
-    while ([DateTime]::UtcNow -lt $endUtc.AddSeconds(-2) -and $timer.Elapsed.TotalMinutes -lt $Minutes) {
-        Start-Sleep -Seconds 2
+    Write-Host "Laptop  ${scheme}://$($ip):8001/receive/"
+    Write-Host "Phone   ${scheme}://$($ip):8001/send/"
+    Write-Host "Home Wi-Fi access is active $duration. Press Ctrl+C here or run the launcher with -Stop to end it."
+    while (Test-PairingWindow $UntilStopped ($endUtc.AddSeconds(-2)) $timer.Elapsed.TotalMinutes $Minutes) {
+        if ($stopSignal.WaitOne(2000)) { break }
         if ($guard.HasExited) {
             # The guard counts time at the Windows prompt against the limit.
             if ($guard.ExitCode -eq 0) { break }
@@ -241,6 +285,7 @@ try {
         if ($listener.HasExited) { throw 'The Django server exited.' }
     }
 } finally {
+    $stopSignal.Dispose()
     if ($listener -and -not $listener.HasExited) { Stop-Process -InputObject $listener }
     if (-not $server.HasExited) { Stop-Process -InputObject $server -ErrorAction SilentlyContinue }
 }

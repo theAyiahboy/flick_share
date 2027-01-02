@@ -1,5 +1,6 @@
 import { Control, LABEL } from "./control.mjs";
 import { Negotiation, connectionPath } from "./negotiation.mjs";
+import { FILE_LABEL, limits } from "./file-wire.mjs";
 
 export const LEASE = 20000;
 const ATTEMPT = 20000;
@@ -17,8 +18,8 @@ export function phase(cycle) {
     return connected || cycle.neg.remote ? "CONNECTING" : "NEGOTIATING";
 }
 
-export function validChannel(channel) {
-    return channel.label === LABEL && channel.protocol === LABEL && channel.ordered &&
+export function validChannel(channel, label = LABEL) {
+    return channel.label === label && channel.protocol === label && channel.ordered &&
         channel.maxRetransmits == null && channel.maxPacketLifeTime == null;
 }
 
@@ -65,10 +66,41 @@ export class PeerLink {
             c.readyAt = performance.now();
             c.duration = c.readyAt - c.started;
             clearTimeout(c.timeout);
+            if (this.transfer) c.fileTimeout = setTimeout(() => this.fail(c), ATTEMPT);
             this.stats(c);
         }
         this.state = next;
         this.render(next, c, this.attempts);
+        if (this.transfer) this.updateFiles(c);
+    }
+
+    updateFiles(c) {
+        if (this.state !== "READY") {
+            if (c.bound) this.fail(c);
+            return;
+        }
+        const sender = this.pair.me.role === "SENDER";
+        if (!sender && !c.files) {
+            try {
+                this.attach(c, c.pc.createDataChannel(FILE_LABEL, { ordered: true, protocol: FILE_LABEL }));
+            } catch { this.fail(c, true); }
+            return;
+        }
+        if (c.bound || c.files?.readyState !== "open") return;
+        const options = limits(c.pc.sctp);
+        if (!options) return this.fail(c, true);
+        c.bound = true;
+        if (!sender || c.caps) clearTimeout(c.fileTimeout);
+        this.transfer.connect({
+            ...options, channel: c.files, sender, name: this.pair.peer.name, session: this.pair.id,
+            peerId: this.pair.peer.id,
+            authorized: () => this.current(c) && phase(c) === "READY",
+            latency: () => c.rtt,
+            control: payload => c.control.send("TRANSFER", payload),
+            fault: () => this.fail(c, true),
+        });
+        if (c.caps && this.current(c)) this.transfer.receive(c.caps);
+        c.caps = null;
     }
 
     async stats(c) {
@@ -85,7 +117,12 @@ export class PeerLink {
         this.cycle = null;
         clearTimeout(this.retry);
         if (!c) return;
-        for (const timer of [c.poll, c.timeout, c.grace, c.httpTimer]) clearTimeout(timer);
+        this.transfer?.disconnect();
+        if (c.files) {
+            c.files.onopen = c.files.onmessage = c.files.onclose = c.files.onerror = null;
+            c.files.close();
+        }
+        for (const timer of [c.poll, c.timeout, c.grace, c.httpTimer, c.fileTimeout]) clearTimeout(timer);
         clearInterval(c.tick);
         c.request?.abort();
         c.control?.close();
@@ -257,6 +294,23 @@ export class PeerLink {
     }
 
     attach(c, channel) {
+        if (this.transfer && channel.label === FILE_LABEL) {
+            if (!this.current(c) || c.files || !validChannel(channel, FILE_LABEL)) {
+                channel.close();
+                return this.fail(c, true);
+            }
+            c.files = channel;
+            channel.binaryType = "arraybuffer";
+            channel.onopen = () => { if (this.current(c)) this.updateFiles(c); };
+            channel.onclose = channel.onerror = () => this.fail(c);
+            channel.onmessage = event => {
+                if (!this.current(c)) return;
+                if (!c.bound) return this.fail(c, true);
+                this.transfer.binary(event.data);
+            };
+            if (channel.readyState === "open") channel.onopen();
+            return;
+        }
         if (!this.current(c) || c.channel || !validChannel(channel)) {
             channel.close();
             if (!c.channel) this.fail(c);
@@ -267,6 +321,13 @@ export class PeerLink {
             if (!this.current(c) || c.control) return;
             c.control = new Control(channel, this.pair, c.generation, {
                 verified: () => this.update(c),
+                transfer: payload => {
+                    if (!this.current(c)) return;
+                    if (c.bound && payload.op === "CAPS") clearTimeout(c.fileTimeout);
+                    if (c.bound) this.transfer.receive(payload);
+                    else if (payload.op === "CAPS" && !c.caps) c.caps = payload;
+                    else this.fail(c, true);
+                },
                 failure: () => this.fail(c),
                 degraded: () => { c.problem = true; this.update(c); },
                 notice: () => { this.stop("DISCONNECTED"); this.reconcile(); },

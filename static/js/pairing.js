@@ -1,4 +1,4 @@
-import { copyCode, joinData, phoneAddress, pollDelay, remaining, scanInvitation, scheduler } from "./pairing.mjs";
+import { copyCode, joinData, phoneAddress, pollDelay, remaining, scanInvitation, scheduler, verifiedPost } from "./pairing.mjs";
 import { installScanner } from "./scanner.mjs";
 import { connectionView } from "./connection.mjs";
 
@@ -16,10 +16,27 @@ const countdown = byId("countdown");
 const name = byId("device-name");
 const type = byId("device-type");
 const api = root.dataset.api.replace(/current\/$/, "");
-const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+const pageToken = document.querySelector("[name=csrfmiddlewaretoken]");
+const verify = verifiedPost(pageToken.value, async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+        // Request our own empty form, without invitation fragments or credentials in the URL.
+        const response = await fetch(dialog ? "/send/" : "/receive/", {
+            credentials:"same-origin", mode:"same-origin", redirect:"error", cache:"no-store",
+            referrerPolicy:"no-referrer", signal:controller.signal,
+        });
+        const field = response.ok && (await response.text()).match(/name="csrfmiddlewaretoken" value="([A-Za-z0-9]{64})"/);
+        if (!field) throw new Error("Page unavailable");
+        pageToken.value = field[1];
+        return field[1];
+    } finally {
+        clearTimeout(timeout);
+    }
+});
 const requests = scheduler();
 const labels = { phone: "Smartphone", computer: "Laptop or desktop", tablet: "Tablet", unknown: "Unknown device" };
-const controls = ["join", "create", "disconnect", "accept", "reject", "regenerate"].map(byId).filter(Boolean);
+const controls = ["join", "create", "disconnect", "trust", "accept", "reject", "regenerate"].map(byId).filter(Boolean);
 let invitation = dialog ? scanInvitation(location, history) : null;
 let state = { status: "IDLE" };
 let failures = 0;
@@ -122,6 +139,7 @@ function render(data) {
     if (data.id) {
         invitation = null;
         if (dialog) {
+            byId("nearby-list")?.replaceChildren();
             code.value = "";
             manualEntry();
             dialog.close();
@@ -133,19 +151,19 @@ function render(data) {
         const local = !phoneAddress(location, data.local_only);
         title.textContent = local ? "This computer only" : "Invite one device";
         detail.textContent = local ? "Use the code on Send in a separate browser profile."
-            : "On your phone, open Send and tap Connect Device. Enter all six digits, then tap Request pairing. Keep the code private.";
+            : "Choose Connect Device on the sender. Find this device if visible, scan the QR or use six digits.";
         if (!data.qr) detail.textContent = "The previous code is hidden after reload. Regenerate to display a new invitation.";
         if (data.qr) announce("Pairing invitation created.");
     } else if (pending) {
         badge.textContent = "Approval pending";
         title.textContent = approve ? "Pair with this device?" : "Waiting for approval";
-        detail.textContent = approve ? "Names are self-reported. Check the sender in person. Rejecting ends this invitation."
-            : "Ask the receiver to confirm your device. Keep this page visible.";
+        detail.textContent = "Compare on both screens · " + data.match +
+            (approve ? " · Connect only if they match." : " · Confirm on the receiver.");
         announce(approve ? "Join request received." : "Pairing requested.");
     } else if (paired) {
         badge.textContent = "Devices paired";
         title.textContent = "Your devices";
-        detail.textContent = "Keep both pages visible. File transfers are unavailable.";
+        detail.textContent = "Keep both pages open.";
         announce("Pairing accepted.");
     } else if (data.message) {
         badge.textContent = data.status === "EXPIRED" ? "Expired" : "Closed";
@@ -160,25 +178,32 @@ function render(data) {
 }
 
 async function post(action, body, signal) {
-    const scoped = !["create", "join", "current"].includes(action);
+    const scoped = !["create", "join", "current", "nearby"].includes(action);
     const url = api + (scoped ? state.id + "/" : "") + action + "/";
-    const response = await fetch(url, {
-        method: "POST", credentials: "same-origin", mode: "same-origin", cache: "no-store",
-        referrerPolicy: "no-referrer", redirect: "error", signal,
-        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
-        body: JSON.stringify(body),
-    });
-    const data = await response.json();
-    if (!response.ok) throw Object.assign(new Error(data.error.message), { status: response.status, code: data.error.code });
-    return data;
+    return verify(async csrf => {
+        const response = await fetch(url, {
+            method: "POST", credentials: "same-origin", mode: "same-origin", cache: "no-store",
+            // no-referrer can serialize the POST Origin as null. Supply only
+            // the site root to our own origin, never the page URL or fragment.
+            referrer: location.origin + "/", referrerPolicy: "same-origin", redirect: "error", signal,
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+            body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw Object.assign(new Error(data.error.message), {status:response.status, code:data.error.code});
+        }
+        return data;
+    }, signal);
 }
 
 function refresh() {
     request(state.id ? "status" : "current");
 }
 
-function request(action, body = {}) {
+function request(action, body = {}, automatic = false) {
     if (document.hidden || busy) return;
+    if (action === "join") document.dispatchEvent(new Event("flick:joining"));
     if (action === "disconnect") {
         leaving = true;
         connection.close(true);
@@ -190,6 +215,10 @@ function request(action, body = {}) {
         setBusy(false);
         if (failures || !passive || !dialog?.open) error();
         failures = 0;
+        if (automatic && action === "accept" && data.status === "PAIRED" &&
+            data.id === state.id && data.peer?.id === body.participant_id) {
+            connection.transfer.allowOnce(data.id, data.peer.id);
+        }
         render(data);
         if (leaving) error("Local channel closed. Tap Disconnect again to end the pairing on both devices.");
         if (joinInterrupted && action === "current" && data.status === "IDLE" && dialog?.open) {
@@ -224,7 +253,10 @@ function submit() {
     name.value = name.value.trim();
     if (!name.reportValidity()) return;
     const device = { name: name.value, type: type.value };
-    if (!dialog) return request("create", device);
+    if (!dialog) {
+        if (byId("visible-nearby")?.checked) device.visible = "yes";
+        return request("create", device);
+    }
     const data = joinData(device, invitation, code.value);
     if (!data) return code.reportValidity();
     request("join", data);
@@ -250,6 +282,7 @@ for (const field of [name, code].filter(Boolean)) {
 for (const action of ["accept", "reject"]) {
     byId(action).addEventListener("click", () => request(action, { participant_id: state.peer.id }));
 }
+byId("trust")?.addEventListener("click", () => request("accept", { participant_id: state.peer.id }, true));
 for (const action of ["disconnect", "regenerate"]) {
     byId(action).addEventListener("click", () => request(action));
 }
@@ -261,6 +294,50 @@ for (const button of retryButtons) button.addEventListener("click", () => {
     request("current");
 });
 if (dialog) {
+    const nearby = byId("nearby");
+    if (nearby) {
+        const list = byId("nearby-list"), status = byId("nearby-status"), find = byId("discover");
+        let scan;
+        dialog.addEventListener("close", () => {
+            scan?.abort();
+            list.replaceChildren();
+            status.textContent = "";
+        });
+        find.addEventListener("click", async () => {
+            scan = new AbortController();
+            find.disabled = true;
+            list.replaceChildren();
+            status.textContent = "Looking for devices…";
+            try {
+                const { devices } = await post("nearby", {}, scan.signal);
+                if (!dialog.open || scan.signal.aborted) return;
+                status.textContent = devices.length ? "Choose a device to request pairing." :
+                    "No devices found. Enable visibility before creating an invitation, or use the code.";
+                for (const device of devices) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "button secondary";
+                    button.textContent = device.name + " · " + labels[device.type];
+                    button.addEventListener("click", () => {
+                        if (busy || !name.reportValidity()) return;
+                        manualEntry();
+                        request("join", {name:name.value.trim(), type:type.value, nearby:device.nearby});
+                    });
+                    list.append(button);
+                }
+            } catch (issue) {
+                if (!scan.signal.aborted) status.textContent = issue.code === "csrf" ? issue.message :
+                    issue.status === 429 ? "Wait a moment before searching again." : "Search unavailable. Try a code or QR.";
+            } finally {
+                find.disabled = false;
+            }
+        });
+        document.querySelector('[data-open="connect"]').addEventListener("click", () => {
+            nearby.hidden = false;
+            find.click();
+        });
+        for (const id of ["scan-open","scan-instead"]) byId(id).addEventListener("click",()=>{nearby.hidden=true;});
+    }
     scanner = installScanner(dialog, token => {
         invitation = token;
         code.value = "";

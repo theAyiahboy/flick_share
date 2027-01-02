@@ -8,8 +8,9 @@ Load `/receive/` or `/send/` to obtain the Django CSRF cookie and masked page to
 
 | Route | Body | Permission and result |
 | --- | --- | --- |
-| `create/` | `name` and `type` | No active cookie membership. Creates the receiver and a waiting session. Returns 201 with a new cookie and one-time invitation display. |
-| `join/` | `name`, `type` and exactly one of `code` or `invitation` | No active membership. A valid invitation atomically claims the sender slot. Returns 201 with the pending sender cookie. |
+| `create/` | `name`, `type` and optionally `visible` equal to `yes` | Creates a waiting receiver with no other active membership. Returns 201, cookie, invitation and display code. Visibility is opt-in. |
+| `nearby/` | `{}` | Returns at most 16 visible waiting devices on this local server origin. Each has only `name`, `type` and a temporary `nearby` handle. Same local-source and CSRF checks as create. |
+| `join/` | `name`, `type` and exactly one of `code`, `invitation` or `nearby` | Claims one waiting invitation under a row lock and returns 201 with a pending sender cookie. Compare the six-character `match` label on both screens in person before granting access. |
 | `current/` | Empty | Restore the cookie's own session on navigation. Returns 200 with a snapshot, terminal notice or `{"status":"IDLE"}` for an absent or unknown cookie. |
 | `<uuid>/status/` | Empty | Matching participant. Returns 200 with a snapshot or terminal notice. Both status routes can update heartbeat and mark expiry. |
 | `<uuid>/accept/` | `participant_id` as a UUID string | Active receiver and exact pending sender. Returns 200 with the paired snapshot. |
@@ -43,3 +44,15 @@ PostgreSQL fixed windows start at the first request. Charge before parsing and i
 A visible page reconciles once and polls after each response, every two seconds during waiting and approval and eight seconds while paired. Requests time out at ten seconds. A newer action cancels its predecessor and late responses are ignored. Transient failures trigger status reconciliation after 2, 4, 8 and 16 seconds, then manual retry. Never replay a failed decision automatically. Leaving or hiding the page cancels requests and timers. Foreground return checks current membership. Idle and terminal states have no poll loop. Losing a response before cookie receipt can require a new invitation.
 
 Use `cleanup_pairings --dry-run` to count one batch. Each run handles at most 100 of each category by default, configurable from 1 through 1,000. Apply mode uses row locks and skips busy records. Expire overdue sessions, prune sessions closed at least an hour earlier with their participants and remove elapsed counter windows. Repeat as needed. Physical removal requires execution. No background worker or deployment schedule was installed.
+
+## Nearby devices
+
+Discovery is opt-in on Create. The single local Django process holds a random 32-character listing handle in its memory cache, scoped to the origin and waiting session. The handle expires within five minutes and visibility lapses after 20 seconds without a receiver check. The query considers at most 100 recent waiting receivers. An eviction or restart can drop the listing. Regenerate or use the private code. No device outside this application is probed. No code, QR token, participant cookie, session ID or mapping of network addresses is returned by search.
+
+Anyone able to reach this local origin can see the listed label and request pairing. Use a non-identifying nickname. Search is limited to 20 calls per source and 120 overall per minute. Joining consumes the existing join budget and the invitation atomically. A matching comparison label helps spot the wrong sender before approval. Both sides rely on the server. HTTP is vulnerable to tampering. A stale listing or a rejected match needs a new invitation.
+
+## Safe page verification recovery
+
+The phone reported a verification error on Send or Connect Device. A POST with a valid page token and a null origin reproduced this on the live server. The [Fetch origin header algorithm](https://fetch.spec.whatwg.org/#append-a-request-origin-header) can serialize the origin as null under no-referrer. [Django also documents strict referer checks](https://docs.djangoproject.com/en/6.0/ref/csrf/). The browser now sends only the root as referrer within the same origin, with same-origin credentials and redirects rejected. There is no extra trusted origin.
+
+On a 403 with the specific Django CSRF rejection code, request one uncached version of the same form and use its new masked token. Coalesce simultaneous refreshes. Retry the original operation once only after this pre-view rejection. Aborted operations stay aborted. Never retry uncertain mutations, timeouts, conflicts or unrelated authorization failures through this path. If rejection persists, use a fresh tab on the same origin with site cookies enabled. Never share tokens, cookies or screenshots. The actual headers from the physical iPhone were not collected.

@@ -66,19 +66,61 @@ class InterfaceTests(SimpleTestCase):
                 self.assertEqual(self.client.head(path).status_code, 200)
                 self.assertEqual(self.client.post(path).status_code, 405)
 
+    def test_send_starts_with_connection_and_a_disabled_hidden_picker(self):
+        page = self.client.get("/send/")
+        self.assertContains(page, '<h1 id="send-heading">Connect a device</h1>')
+        self.assertContains(page, 'id="sender-files" class="panel" aria-label="File selection" hidden')
+        self.assertContains(page, 'id="picker" type="file" multiple hidden disabled')
+        self.assertRegex(page.content.decode(), r'<button id="browse"[^>]* disabled>')
+        self.assertNotContains(page, "Send again")
+        self.assertNotContains(self.client.get("/preview/"), "Send again")
+
     def test_selection_is_local_and_connection_is_a_dialog(self):
         page = self.client.get("/send/")
         self.assertContains(page, 'type="file" multiple')
         self.assertContains(page, 'data-open="connect"')
         self.assertContains(page, "0 files · 0 B")
-        self.assertContains(page, "Phase 3")
+        self.assertContains(page, 'id="discover"')
         self.assertNotContains(page, "<form")
         self.assertNotContains(page, "multipart/form-data")
+
+    def test_transfer_views_require_a_live_peer_and_an_explicit_decision(self):
+        for path in ("/send/", "/receive/"):
+            with self.subTest(path=path):
+                page = self.client.get(path)
+                self.assertIn("no-store", page["Cache-Control"])
+                self.assertContains(page, 'id="transfer" aria-labelledby="tx-title" hidden', count=1)
+                self.assertContains(page, 'id="tx-title" role="status"')
+                for action in ("send", "accept", "reject", "cancel", "again"):
+                    self.assertContains(page, f'id="tx-{action}" hidden', count=1)
+                self.assertContains(page, '<ol id="tx-files"></ol>')
+                self.assertNotContains(page, "blob:")
+                self.assertNotContains(page, "multipart/form-data")
+
+    @override_settings(DEBUG=False, PAIRING_LAN_HOST="")
+    def test_practice_is_separate_and_verbose_metrics_are_development_only(self):
+        settings = self.client.get("/settings/")
+        self.assertContains(settings, 'id="motion-practice"')
+        self.assertNotContains(settings, 'id="throw-now"')
+        self.assertNotContains(settings, 'id="motion-metrics"')
+        for path in ("/send/", "/receive/"):
+            page = self.client.get(path)
+            self.assertContains(page, 'id="launch-options" hidden')
+            self.assertContains(page, 'id="send-now"')
+            self.assertNotContains(page, 'id="throw-now"')
+            self.assertNotContains(page, 'id="motion-arm"')
+            self.assertNotContains(page, 'id="motion-practice"')
+            self.assertNotContains(page, "Enable Motion Sharing")
+            self.assertNotContains(page, 'id="motion-metrics"')
+        with self.settings(PAIRING_LAN_HOST="192.168.1.12"):
+            self.assertNotContains(self.client.get("/send/"), 'id="motion-metrics"')
+            self.assertContains(self.client.get("/send/?diagnostics=1"), 'id="motion-metrics"')
 
     def test_receive_and_history_start_without_session_or_activity(self):
         receive = self.client.get("/receive/")
         self.assertContains(receive, "QR unavailable")
-        self.assertContains(receive, "Phase 3")
+        self.assertContains(receive, 'id="visible-nearby"')
+        self.assertContains(receive, 'id="trust"')
         history = self.client.get("/history/")
         self.assertContains(history, "No transfers yet")
         self.assertNotContains(history, "<time")

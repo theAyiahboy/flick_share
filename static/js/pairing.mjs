@@ -1,3 +1,23 @@
+// Django rejects the request before its view runs on CSRF failure. Only that
+// specific response is safe to retry. Concurrent tabs can rotate the cookie.
+export function verifiedPost(initial, refresh) {
+    let token = initial, updating;
+    return async function run(send, signal) {
+        const used = token;
+        try {
+            return await send(used);
+        } catch (issue) {
+            if (issue.status !== 403 || issue.code !== "csrf" || signal?.aborted) throw issue;
+        }
+        if (token === used) {
+            updating ??= refresh().finally(() => { updating = null; });
+            token = await updating;
+        }
+        signal?.throwIfAborted();
+        return send(token);
+    };
+}
+
 export function phoneAddress(location, localOnly = false) {
     if (localOnly || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return null;
     return new URL("/send/", location.origin).href;

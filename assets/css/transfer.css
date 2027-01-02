@@ -1,0 +1,26 @@
+#transfer > * + * { margin-top: 1rem; }
+#transfer :is(bdi, li, p, dd) { overflow-wrap: anywhere; }
+#transfer [id="tx-title"] { margin-top: .2rem; }
+#transfer[data-state="COMPLETED"] h2 { color: var(--success); }
+#transfer[data-state="FAILED"] h2, #transfer[data-state="INTERRUPTED"] h2 { color: var(--error); }
+#tx-progress { background: var(--page); border-radius: var(--radius-control); padding: 1rem; }
+#tx-progress progress { width: 100%; height: .95rem; accent-color: var(--primary); }
+#tx-percent, #tx-progress strong { color: var(--accent); }
+.tx-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(7rem,100%),1fr)); gap: .75rem; margin-block: .75rem; }
+.tx-stats dt { font-size: .8rem; color: var(--secondary); }
+.tx-stats dd { font-weight: 650; }
+#tx-files li { border-bottom: 1px solid var(--line); padding-block: .8rem; }
+#tx-files li[aria-current="step"] { border-left: .2rem solid var(--primary); padding-left: .8rem; }
+#tx-files bdi { font-weight: 600; }
+#tx-files .button { margin-top: .5rem; }
+#transfer :is(ol,p,.actions):empty { display: none; }
+.peer-connected :is(.pairing-help, .page-title p, #me, #peer, #session-title, #pair-details, #pair-badge) { display: none; }
+.peer-connected #connection .link-heading { display: none; }
+.peer-connected #session { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.peer-connected #session .pair-layout { display:block; }
+.peer-connected #pair-actions { justify-content:center; }
+#tx-retry summary { cursor:pointer; font-weight:600; color:var(--accent); }
+#tx-copies, #nearby-list { margin-block:.5rem; }
+#tx-copies button, #nearby-list button { white-space:normal; overflow-wrap:anywhere; }
+#nearby-list button { justify-content:start; text-align:left; }
+#transfer [hidden] { display:none; }

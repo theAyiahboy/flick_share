@@ -1,9 +1,9 @@
 <div id="drop-zone" class="drop-zone">
     <div class="tile mx-auto">{% include "components/icon.html" with name="send" %}</div>
     <h2 class="mt-3">Choose files</h2>
-    <p class="small mt-1">Pick one or more files, or drop them here.</p>
-    <input id="picker" type="file" multiple hidden aria-label="Choose files">
-    <button id="browse" class="button secondary mt-5" type="button">
+    <p class="small mt-1">Choose up to 10 files or drop them here. Shake once or tap Send.</p>
+    <input id="picker" type="file" multiple hidden disabled aria-label="Choose files">
+    <button id="browse" class="button mt-5" type="button" disabled>
         {% include "components/icon.html" with name="plus" %}Browse files
     </button>
 </div>

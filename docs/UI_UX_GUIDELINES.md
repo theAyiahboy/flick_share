@@ -1,8 +1,10 @@
 # UI and UX guidelines
 
-**Phase 4 · 30 December 2026.** [Public pages](../README.md#explore-the-interface) support pairing, encrypted channel tests, local file selection and themes. The preview is illustrative. Motion, transfer and history recording remain future work.
+**Phase 6 · 30 December 2026.** Lead with Send and Receive. On connection remove the setup fields, duplicate device cards, technical panel and troubleshooting links. Keep a peer label, the current action, progress, recovery and Disconnect. Show diagnostics only in the development view or Settings.
 
-Keep Devices paired visible separately from the peer state. Show the channel state, measured round trip, Test Connection and Disconnect. Enable the test only after the handshake. Indicate an incoming test with safe text in a live region. Announce acknowledgement only on a matched reply. Keep diagnostics in a keyboard-accessible disclosure. Show an unavailable reading as a dash or Unknown. Never display addresses, tokens, SDP, candidates or speculative throughput there.
+Provide status text and native progress independent of animation. Never announce every chunk. Keep Cancel available through verification, use 100% only after the completion handshake and distinguish a browser save request from a disk write. Names use isolated text. History remains off.
+
+Keep technical connection tests and round-trip measurements inside the development view. Announce acknowledgement only on a matched reply. Never display addresses, tokens, SDP, candidates or speculative throughput there.
 
 ## Implemented design system
 
@@ -37,18 +39,18 @@ Under `templates/components/`, `header`, `footer`, `brand`, `navigation` and `na
 
 ## Screen and state inventory
 
-**Target behavior.** Today Send supports metadata selection and Settings supports appearance. Receive creates an invitation. Send requests access without replacing the selection. The preview route offers example states without any connection, real progress or saved results.
+**Target behavior.** Send offers selected files and Settings supports appearance. Receive creates an invitation. Send starts with connection options. File selection becomes available once the receiver approves and the file channel is ready. The preview route offers example states without any connection, real progress or saved results.
 
 | Screen | Experience and exit |
 | --- | --- |
 | 1. Home | Give **Send Files** and **Receive Files** equal clarity. Explain the two-device requirement in one line. Keep secondary links quiet. |
-| 2. Send | Offer manual code entry with paste and clear validation. Ask before opening the camera. Distinguish automatic live scanning from capturing and confirming one photo. Keep the decline and image selection options visible. |
+| 2. Send | Start with Connect Device and Scan QR code. Allow nearby discovery or a pasted code with clear validation. Hide selection while waiting for approval or reconnecting. Ask before opening the camera. Distinguish automatic live scanning from capturing and confirming one photo. Keep the decline and image selection options visible. |
 | 3. Receive | Display a scannable high-contrast QR with quiet space, readable manual code, time remaining and an end-session control. Replace expired invitations only on request. |
 | 4. Pairing | Distinguish waiting, joining and establishing a connection. Provide a way back, a generic invalid-code message and a retry time when limited. |
 | 5. Connected | Show the peer's device label, actual readiness and **Disconnect**. Disable sending while the channel is unavailable and explain why. |
-| 6. Selection | Provide a native file picker and desktop drop area. Show names, size, type, remove buttons, count and total. Explain unsupported selections individually. |
-| 7. Shake instructions | A deliberate **Enable shake** action explains permission and foreground use. Indicate armed state and **Turn off**. Keep **Send** available when eligible. |
-| 8. Incoming offer | Present the peer label, file list, total and explicit **Accept** and **Decline** actions. Never preselect acceptance. Show a safe timeout result. |
+| 6. Selection | Enable the native file picker and drop area only on a ready connection. Show names, sizes, types, remove buttons, count and total. Lock the selection during transfer. After verification keep the receipt, clear the selection and make Browse files available for the next batch. |
+| 7. Shake instructions | A valid selection prepares motion automatically for an eligible paired sender. Show **Shake once to send**, platform permission guidance, **Turn off shake** and the alternative **Send** action. Practice lives in Settings only. |
+| 8. Incoming offer | In review mode focus the offer title, show the sender, names, types and sizes, then Accept files or Reject. With an explicit automatic grant, show progress without another prompt. |
 | 9. Progress | Show current file, batch progress, measured speed, ETA when stable, verification stage and **Cancel**. Explain waiting for the other device. |
 | 10. Completed | Show verified results per file, **Save** on the receiver, **Send more** if still connected, and **Disconnect**. Distinguish received from saved. |
 | 11. Failure | Identify what stopped, what remains available and what to do next. Example copy is “Connection lost. Keep both tabs open and pair again.” Separate rejection and cancellation from errors. |
@@ -60,11 +62,11 @@ Under `templates/components/`, `header`, `footer`, `brand`, `navigation` and `na
 
 Use editable device labels and coarse device categories. Render untrusted names as isolated text. On Receive, show a private, high-contrast QR with quiet zone, six digits, copy feedback and the remaining time. Hide both invitation methods on claim. Show the joining name, self-report warning and distinct Accept and Reject actions. On Send, keep the existing selection during entry and polling. Use an explicit request even when a link was scanned. On refresh recover membership, never redisplay the original invitation secrets.
 
-Announce state transitions through the shared toast and live status heading. The countdown is a timer, avoiding repeated live announcements. Waiting pulses and brief entrances follow actual state and respect reduced motion. Both sides show device names and categories, paired status, unavailable transfer connection and Disconnect. Present expiry, rejection, errors and retry explicitly.
+Announce state transitions through the shared toast and live status heading. The countdown is a timer, avoiding repeated live announcements. Waiting pulses and brief entrances follow actual state and respect reduced motion. Both sides show device names and categories, paired status, actual peer and transfer readiness and Disconnect. Present expiry, rejection, errors and retry explicitly.
 
-## Future throw and catch
+## Throw and catch
 
-Treat cards as tangible objects that accelerate, rotate and carry momentum toward and beyond the sender’s edge. Use restrained trails where helpful. Choreograph a matching entry, landing, settling and subtle impact on the receiver. Keep grip-safe gestures optional. The receiver must approve the offer before payload transmission. Drive timing from real control messages, bytes and verification. Mark a landed but incomplete object as receiving. Never play success on timeout or failure. Support a static sequence with the same accessible progress, optional sound and supported haptics. Keep rendering lightweight and interruptible.
+[Flight cards](ANIMATION_PHYSICS.md) use light and dark theme tokens, a file symbol, an isolated label and total size. Show one stack per bundle. Manual controls stay reachable on permission denial. Honor reduced motion. Announce readiness and verification separately. Preserve **Missing a download?** for blocked browser saves. See the [physical review](PHASE_6_REPORT.md#phone-and-laptop).
 
 ## Interaction checks
 

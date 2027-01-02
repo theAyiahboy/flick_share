@@ -1,12 +1,12 @@
 # Flick Share project progress
 
-**30 December 2026 · PHASE 4 COMPLETE — READY FOR HUMAN VERIFICATION**
+**2 January 2027 · PHASE 6 COMPLETE — READY FOR HUMAN VERIFICATION**
 
-The developer authorized Phase 4 and confirmed **Test acknowledged** in both directions between iPhone Safari and Windows after manual pairing. See the [implementation report](PHASE_4_REPORT.md). QR troubleshooting is paused at the developer’s request. Phase 5 requires separate approval.
+See [Phase 6](PHASE_6_REPORT.md), [device guide](PHASE_6_REPORT.md#phone-and-laptop) and [benchmarks](PERFORMANCE_BENCHMARKS.md). Phase 5 passed the prerequisite with desktop binary verification and the developer's iPhone image download. Physical gesture testing and developer visual approval are outstanding. Phase 7 awaits authorization.
 
 [Roadmap](DEVELOPMENT_ROADMAP.md) · [Verification guide](TESTING_STRATEGY.md) · [Security remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation)
 
-Use `[ ]` for pending or unverified work and `[x]` only for completed work supported by evidence. Write **In progress**, **Blocked** or **Awaiting human verification** beside an open item as applicable. For each phase record dates, commands, outputs, manual observations, changes, limitations and commit when available. Future checks below are plans. None has run for Phases 5–10.
+Use [x] only for demonstrated items. Keep physical approval, risks and next actions separate from automated results. Phases 7–10 are plans.
 
 ## Phase 0 — Onboarding
 
@@ -329,21 +329,38 @@ No pairing, signaling, transfer or motion features were implemented. Phase 2 was
 
 ## Phase 5 — Transfer engine
 
-**Pending · Commit unavailable.** Objective — transfer selected files safely. Known issues include receiver memory and unmeasured file caps.
+**Implemented 30 December 2026 · Awaiting human verification.** Baseline `205ce3e` on `main`. No commit or push. Exact commands, outcomes, limitations and file inventory appear in the [implementation report](PHASE_5_REPORT.md).
 
-- [ ] Implement selection, versioned consent, bounded chunks, backpressure, progress, integrity, saving and interruption handling.
-- [ ] Automated verification — test rejection, malformed frames, buffer limits, zero-byte and multi-file batches, cancellation and corruption. Expect zero payload before consent and no false success.
-- [ ] Human verification — compare original and downloaded hashes, observe both peers, interrupt a batch and retry.
-- [ ] Accept when P3–P6 hold within measured limits and temporary resources are released.
+- [x] Rechecked existing WebRTC and control path, authorization, CSRF, scoped login, blank example, ignored environment files and historical key exclusion. Normal system and migration checks passed. A private comparison found zero known credential values in 144 Git-visible files. No server payload path or schema change.
+- [x] Preserved picker, drop, list, remove and clear. Added receiver review, explicit per-offer decision, expiration and one sequential queue. [Protocol](FILE_TRANSFER_PROTOCOL.md) defines version, identifiers, bounded schemas, states, duplicate handling, stale data and final ACK.
+- [x] Added reliable ordered binary channel, incremental reads, negotiated frames, bounded drain waits, cancellation, interruption, cleanup and retry. Both sides compute SHA-256. Verified reconstruction gates individual downloads. Failed and untransmitted items remain separate.
+- [x] Displayed confirmed progress, per-file amounts, current and average rates, remaining bytes, elapsed time, ETA, verification and manual repeat actions. [Architecture](FILE_TRANSFER_ARCHITECTURE.md) documents limits, lifecycle events and consent before future intentional motion.
+- [x] Passed 54 Django, 59 Node and four offline security tests, plus PowerShell guard checks, Tailwind and static asset discovery. See the [testing guide](TESTING_STRATEGY.md#phase-5-transfer).
+- [x] Chrome to Chrome and Chrome to Edge real transfers passed with exact download comparison, SHA-256, zero-byte and multiple files, safe display, rejection, sender and receiver cancellation, interruption, repeat batches and HTTP inspection. [Benchmarked](PERFORMANCE_BENCHMARKS.md) 1, 10, 100 and 500 MB with 16/32/64 KiB comparisons. The final 500 MB repeat completed in 53.642 seconds at 9.321 MB/s. Early load, interruption and download-check failures are recorded. A later stress failure prompted a second flow-control bound based on receiver reports. Chrome and Edge stress tests passed with connection checks during streaming and a deliberately corrupted fixture blocked.
+- [x] Added opt-in manual-stop home testing while preserving timed mode. Verified the offline clock cases and the local stop signal against a test listener. The authorized live launcher returned 200 on both pages and required hash modules. Verified one private rule, home subnet only, bound Wi-Fi listener and all firewall profiles enabled after 12 minutes, beyond the previous cutoff.
+- [x] Physical iPhone Safari → Windows image transfer on home Wi-Fi. The developer reported verification on both devices and a successful laptop download. No file, name, code or hash was collected.
+- [ ] **Awaiting human verification** — repeat with the final delivery-window adjustment, independently compare the phone original, test PDF/video, multiple items, cancellation, interruption and reverse direction. Check mobile memory, Android, accessibility and QR separately. Verify profile and rule cleanup when the developer ends the ongoing session.
+- [ ] **Deferred** — 1 GB exceeds the current memory budget. Production mail and five security checks, historical credential access review and higher performance targets remain open. No production release.
 
-## Phase 6 — Shake-to-send
+## Phase 6 — Realistic gesture-based throw and synchronized catch
 
-**Pending · Commit unavailable.** Objective — add deliberate foreground motion. Known issues include permission differences and false activations.
+**Implemented 30–31 December 2026 on main · Awaiting human verification.** The developer authorized Phase 6 after the Phase 5 gate, then requested a single pairing decision, automatic downloads, nearby devices and no technical panel on the main screens. See [implementation report](PHASE_6_REPORT.md).
 
-- [ ] Implement feature detection, permission, sensitivity, debounce, cooldown, off control and the common send action.
-- [ ] Automated verification — feed controlled events and concurrent clicks. Expect one offer only while eligible.
-- [ ] Human verification — test physical Android and iPhone devices, permission denial, ordinary motion, repeated shakes, backgrounding and manual fallback.
-- [ ] Accept when P7 is evidenced on devices and unsupported cases stay usable.
+- [x] Rechecked the Phase 5 transfer, paired roles, control channel, isolated database, credential exclusions, CSRF and baseline tests. Preserved existing code and data.
+- [x] Feature and permission checks, practice, calibration, sensitivity, stable start, acceleration, braking, direction, intensity, rejection, cooldown, foreground gating, disable and fallback. [Motion](MOTION_GESTURE_ARCHITECTURE.md).
+- [x] Session-scoped automatic permission and per-offer review, bounded readiness, launch guards, withdrawal, timeouts, deduplication, one sequential queue and independent verification. [Protocol](FILE_TRANSFER_PROTOCOL.md).
+- [x] File and bundle cards, anticipation, trajectory, rotation, departure, matching entry, impact, settling, cleanup, optional local sound and haptics, preferences, static and reduced motion. [Animation](ANIMATION_PHYSICS.md) and [synchronization](ANIMATION_SYNCHRONIZATION.md).
+- [x] Opt-in local discovery, manual code and existing QR paths, comparison label, local-only ICE in Wi-Fi mode, simplified connected view and automatic save requests after verified receipt.
+- [x] Django 60, Node 83, offline security 4, TLS 1, PowerShell guards, migration checks and Tailwind. Direct Chrome and Edge runs verified real bytes, landing geometry, automatic downloads and repeat batches. [Measurements](PERFORMANCE_BENCHMARKS.md).
+- [x] Reproduced verification rejection with a null origin and stale cookies. Kept Django CSRF enforcement. Recovered in desktop browsers with a real same-origin request and one masked-token renewal. The developer reported iPhone verification failure on opening Send or Connect Device. The developer subsequently confirmed successful iPhone connection and automatic download after the script version change. This was a button trial.
+- [x] Local HTTPS server option and [owner trust instructions](HTTPS_DEVICE_TESTING.md). No device trust settings changed. Restarted the authorized HTTP trial with manual stop and verified the Wi-Fi rule.
+- [x] 2 January 2027 · Wi-Fi recovery. After a network change the old listener and rule were gone. With the developer's approval, previewed and restarted the HTTP launcher on the new Wi-Fi address with `-AllowHomeWifi -UntilStopped`. The [Windows procedure](TESTING_STRATEGY.md#windows-home-wi-fi-launcher) now resolves the address at launch. The offline guard tests, Django check, PostgreSQL read and asset checks passed. Verified one Private-only local subnet rule and one address-bound listener on port 8001. Both pages, JavaScript and two anonymous current-session checks returned HTTP 200 from the laptop. Physical phone reachability on the new Wi-Fi needs separate confirmation.
+- [x] The developer requested direct shake-to-send after selection. Removed Throw, Enable and Arm from the sender. Practice remains optional in Settings. Two selections with separate simulated shakes transferred and downloaded in Chrome. The normal Send fallback passed with permission denied and Edge receiving. This does not establish iPhone motion access.
+- [x] 2 January 2027 · [Connect before browsing](PHASE_6_REPORT.md#connecting-before-file-selection). Sender selection waits for the approved file channel. Chrome and Edge transfers verified an empty picker after delivery, repeat browsing with the same peer, no Send Again button and hiding on disconnect.
+- [x] Tested the live, cached Send template at phone width in Chrome. Connect Device was visible and the picker stayed hidden and disabled. The existing Wi-Fi session was left running.
+- [ ] Check the revised Send screen on iPhone Safari. Pair, browse, send two harmless batches separately, check the second includes only the new file and disconnect.
+- [ ] **Awaiting human verification** — iPhone and Android motion on trusted HTTPS, automatic saves on actual phones, false positives, two-screen timing, accessibility, light/dark and tactile/audio quality. Check isolated hotspots and physical QR separately.
+- [ ] **Developer decision** — assess realism on physical screens and accept P7 or request adjustments. Do not start Phase 7. No commit or push.
 
 ## Phase 7 — Experience
 

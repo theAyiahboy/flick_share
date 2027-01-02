@@ -1,5 +1,11 @@
 # Technical feasibility and decisions
 
+## Phase 5 observations
+
+The [measured desktop transfers](PERFORMANCE_BENCHMARKS.md) include a verified 500 MB file. Native browser memory and disk usage remain partly opaque. Background suspension, mobile memory pressure, browser download behavior and hostile content need physical testing. Keep the [conservative budget](FILE_TRANSFER_ARCHITECTURE.md#budgets-and-performance), sequential flow and fresh consent on retry. Small samples and some alternative frame configurations fell below the initial 5 MB/s target. An early large-queue run interrupted. Track speed and heartbeat delays before increasing buffers.
+
+The opt-in server without a time limit leaves the trusted subnet rule and Windows Private category active while it runs. Use the [stop procedure](TESTING_STRATEGY.md#windows-home-wi-fi-launcher). A crash, reboot or network change can prevent automatic restoration. Inspect the original profile and firewall if this happens.
+
 ## Phase 4 observations
 
 Real local Data Channels worked on desktop and phone. Blocking UDP, enterprise policies, isolation, symmetric NAT, iOS suspension and expiring permissions can still prevent a connection. No TURN service or paid infrastructure exists. Host candidates are the default. Get explicit provider approval before enabling external infrastructure. The [transport guide](WEBRTC_ARCHITECTURE.md) explains fallback behavior, privacy and signaling budgets.
@@ -14,9 +20,11 @@ The [verified local remediation](SECURITY_AND_PRIVACY.md#phase-3-remediation) al
 
 Single-use invitations and receiver confirmation limit harm from guessing. Short codes remain observable. Attackers can still consume a slot or exhaust shared budgets. Rejection requires a fresh invitation. Fixed-window bursts, NAT sharing and shared database lock contention need load testing. Do not accept client-supplied forwarding headers as trusted provenance. Paired tabs can expire while hidden. Cleanup is logical on access and physical only when invoked. A long idle period can leave private labels in the database beyond the one-hour pruning threshold.
 
-## Future throw and catch risks
+## Throw, discovery and automatic receipt risks
 
-Phone motion cannot reliably locate another device or provide exact physical coordinates. Compare deliberate flicks, restrained throwing motions and shaking under explicit permission on physical devices. Require a secure context, cooldown, duplicate suppression, manual fallback and a firm grip. Never prompt a user to release the phone. Test accessibility, accidental gestures, delayed messages, interrupted landing, verification failure and low frame rates. A receiver must consent before payload. Late or skipped visuals cannot advance transfer state. Compare throughput and main-thread cost with effects enabled and disabled. Offer reduced-motion, static, silent and no-haptics paths.
+Sensor availability, rotations, browser scheduling and device differences need [physical tests](PHASE_6_REPORT.md#phone-and-laptop). The detector estimates relative intensity only. A static landing and manual send remain available. The [benchmarks](PERFORMANCE_BENCHMARKS.md) show same-host variability. Check sustained load, slow networks and thermal effects separately.
+
+Discovery relies on a single local server process. Names are self-reported. Visible receivers can be claimed by an unwanted pending request, which must be rejected. Compare the label in person. Automatic permission allows unsolicited files from the chosen sender within the grant. A valid checksum cannot guarantee a safe file. Browser policies can block saves. Keep copies until saved. Hotspot isolation, untrusted HTTP and unsupported phone APIs remain possible blockers.
 
 ## Phase 2 observations
 

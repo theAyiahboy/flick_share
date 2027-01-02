@@ -4,6 +4,37 @@ const { randomBytes } = require("node:crypto");
 const pairing = import("../static/js/pairing.mjs");
 const scanner = import("../static/js/scanner.mjs");
 
+test("concurrent stale page requests refresh once and retry exactly once", async () => {
+    const {verifiedPost}=await pairing;
+    let refreshes=0, attempts=0;
+    const post=verifiedPost(1,async()=>{refreshes++;return 2;});
+    const send=async generation=>{
+        attempts++;
+        if (generation===1) throw {status:403,code:"csrf"};
+        return generation;
+    };
+    assert.deepEqual(await Promise.all([post(send),post(send)]),[2,2]);
+    assert.equal(refreshes,1);
+    assert.equal(attempts,4);
+    assert.equal(await post(send),2);
+    assert.equal(refreshes,1);
+});
+
+test("repeated rejection, cancellation and ambiguous failures cannot loop or replay a mutation",async()=>{
+    const {verifiedPost}=await pairing;
+    for (const [status,code,expected] of [[403,"csrf",2],[403,"unauthorized",1],[409,"conflict",1],[503,"temporary",1]]) {
+        let sent=0;
+        const post=verifiedPost(1,async()=>2);
+        await assert.rejects(post(async()=>{sent++;throw {status,code};}));
+        assert.equal(sent,expected);
+    }
+    const controller=new AbortController();
+    const post=verifiedPost(1,async()=>{controller.abort();return 2;});
+    let sent=0;
+    await assert.rejects(post(async()=>{sent++;throw {status:403,code:"csrf"};},controller.signal));
+    assert.equal(sent,1);
+});
+
 test("opening or declining photo mode never invokes the camera, and a retry needs a fresh tap", async t => {
     const { installScanner } = await scanner;
     const controls = new Map();

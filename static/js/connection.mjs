@@ -1,14 +1,15 @@
 import { PeerLink } from "./webrtc.mjs";
+import { transferView } from "./transfer-ui.mjs";
 
 const labels = {
     PAIRED: ["Establishing peer connection", "Both devices are approved."],
     NEGOTIATING: ["Negotiating secure connection", "Finding a network path between your devices."],
     CONNECTING: ["Opening communication channel", "Waiting for the encrypted data channel."],
     CHANNEL_OPEN: ["Checking peer handshake", "Confirming the session and device roles."],
-    READY: ["Peer connection ready", "Encrypted control channel. Test a round trip in either direction."],
+    READY: ["Connected", "Keep both pages open."],
     DEGRADED: ["Connection interrupted", "Waiting briefly for the network to recover."],
     RECONNECTING: ["Reconnecting", "Starting a fresh negotiation."],
-    FAILED: ["Connection failed", "Check both devices are online. Some networks need a TURN relay."],
+    FAILED: ["Connection failed", "Use the same Wi-Fi or hotspot and check that devices can reach each other."],
     SUSPENDED: ["Connection interrupted", "Waiting for pairing authorization to be checked again."],
     DISCONNECTED: ["Device disconnected", "Checking the pairing status."],
     UNSUPPORTED: ["WebRTC unavailable", "Use a supported browser on a trusted HTTPS page. Pairing alone cannot open the channel."],
@@ -25,6 +26,7 @@ export function connectionView(post, reconcile) {
         if (node.textContent !== text) node.textContent = text;
     }
     function render(state, c, retries) {
+        document.body.classList.toggle("peer-connected", state === "READY");
         root.hidden = state === "CLOSED";
         if (root.hidden) {
             write("incoming", "");
@@ -59,6 +61,7 @@ export function connectionView(post, reconcile) {
         write("incoming", c?.receivedCount ? "Test received (" + c.receivedCount + ") · " + c.received : "");
     }
     const link = new PeerLink(post, render, reconcile);
+    link.transfer = transferView();
     el("test").addEventListener("click", () => link.test());
     el("reconnect").addEventListener("click", () => link.reconnect());
     return link;

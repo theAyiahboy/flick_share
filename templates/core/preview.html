@@ -54,9 +54,9 @@
             <div class="actions">{% include "components/action.html" with label="Disconnect" variant="secondary" %}{% include "components/action.html" with label="Send" icon="send" %}</div>
         </section>
         <section data-scene="motion" class="flow" aria-labelledby="scene-heading" hidden>
-            {% include "components/shake.html" with heading="Enable shake to send?" description="After you choose files and connect, tap Enable motion. Allow motion access if prompted. Keep this tab open and shake once to request a transfer." %}
+            {% include "components/shake.html" with heading="Shake once to send" description="Choose files and hold still. When ready, keep a secure grip and gently shake once. If your browser asks for motion access, allow it or use Send." %}
             {% include "components/sensitivity.html" %}
-            <div class="actions">{% include "components/action.html" with label="Enable motion" icon="shake" %}{% include "components/action.html" with label="Send manually" variant="secondary" %}</div>
+            <div class="actions">{% include "components/action.html" with label="Turn off shake" variant="secondary" %}{% include "components/action.html" with label="Send" icon="send" %}</div>
         </section>
         <section data-scene="ready" class="flow" aria-labelledby="scene-heading" hidden>
             {% include "components/shake.html" with heading="Ready for a shake" description="With the phone unlocked and the page visible, shake once or tap Send. The receiver will be asked to accept." %}
@@ -87,7 +87,7 @@
             <p class="status good">{% include "components/icon.html" with name="shield" %}Sample result · Integrity verified</p>
             <h3>2 files received · 8 MB in 8 seconds</h3>
             {% include "components/sample_files.html" with download=True %}
-            <div class="actions">{% include "components/action.html" with route="core:send" label="Send again" icon="send" %}{% include "components/action.html" with route="core:home" label="Return home" variant="secondary" %}</div>
+            <div class="actions">{% include "components/action.html" with route="core:home" label="Return home" variant="secondary" %}</div>
         </section>
         <section data-scene="failed" class="flow" aria-labelledby="scene-heading" hidden>
             {% include "components/error.html" with heading="Integrity check failed" description="The received file didn’t match the original. Discard the incomplete copy and request a new transfer." %}

@@ -1,0 +1,10 @@
+<div class="flow motion-controls" id="motion-controls">
+    {% if practice_only %}
+    <p class="small" id="motion-guide">Hold still, then gently shake once. Practice never sends files.</p>
+    <button class="button secondary" type="button" id="motion-practice">Practice shake</button>
+    {% endif %}
+    <p class="small" role="status" id="motion-result"></p>
+    <div class="actions">
+        <button class="text-link" type="button" id="motion-off" hidden>{% if practice_only %}Stop practice{% else %}Turn off shake{% endif %}</button>
+    </div>
+</div>

@@ -1,0 +1,29 @@
+<div id="throw-view" hidden>
+    <div id="flight-stage" class="flight-stage" aria-hidden="true">
+        <div class="flight-orbit"></div>
+        <div class="flight-target"></div>
+        <span id="flight-label"></span>
+        <div class="flight-card">
+            <div class="flight-face">
+                <span class="flight-symbol">
+                    <svg viewBox="0 0 32 32" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path></path></svg>
+                </span>
+                <div class="flight-type"></div>
+                <bdi></bdi>
+                <span class="flight-size"></span>
+            </div>
+        </div>
+    </div>
+    <p class="small" id="flight-caption" role="status"></p>
+    <div id="launch-options" hidden>
+        {% include "components/motion_controls.html" %}
+        <div class="actions">
+            <button class="button secondary" id="send-now" type="button">{% include "components/icon.html" with name="send" %}Send</button>
+        </div>
+    </div>
+</div>
+<details class="flight-options" id="flight-options">
+    <summary>Motion, direction &amp; feedback</summary>
+    {% include "components/motion_preferences.html" %}
+</details>
+{% include "components/motion_diagnostics.html" %}

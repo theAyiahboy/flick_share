@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.views.csrf import csrf_failure as django_csrf_failure
 from django.views.decorators.debug import sensitive_post_parameters
 
-from . import services
+from . import discovery, services
 from .models import Presence, Role, State
 from .security import TOKEN, allowed_source, device_fields, digest, retry_after
 
@@ -36,7 +36,14 @@ def error(status, code, message):
 
 def csrf_failure(request, reason=""):
     if request.path_info.startswith("/api/pairing/"):
-        return error(403, "csrf", "Page verification failed. Reload the page and try again.")
+        # Never echo a token, rejected header or URL. Only identify the next safe step.
+        if reason.startswith(("Origin checking", "Referer checking")):
+            message = "Address check failed. Open Send and Receive directly on the same Wi-Fi address."
+        elif reason.startswith("CSRF cookie"):
+            message = "Site cookie unavailable. Open this address directly in Safari with site cookies allowed."
+        else:
+            message = "Page token expired. Open a fresh tab on this Wi-Fi address."
+        return error(403, "csrf", message)
     return django_csrf_failure(request, reason)
 
 
@@ -48,9 +55,16 @@ def parse(request, action):
     data = json.loads(request.body.decode())
     if not isinstance(data, dict) or any(not isinstance(v, str) for v in data.values()):
         raise ValueError
-    if action == "create" and data.keys() == {"name", "type"}:
-        return device_fields(data)
+    if action == "nearby" and not data:
+        return None
+    if action == "create":
+        if data.keys() == {"name", "type"}:
+            return device_fields(data), False
+        if data.keys() == {"name", "type", "visible"} and data["visible"] == "yes":
+            return device_fields(data), True
     if action == "join":
+        if data.keys() == {"name", "type", "nearby"} and re.fullmatch(r"[A-Za-z0-9_-]{32}", data["nearby"]):
+            return device_fields(data), {"nearby": data["nearby"]}
         if data.keys() == {"name", "type", "code"} and re.fullmatch("[0-9]{6}", data["code"]):
             return device_fields(data), {"pairing_code_digest": digest("code", data["code"])}
         if data.keys() == {"name", "type", "invitation"} and TOKEN.fullmatch(data["invitation"]):
@@ -79,6 +93,9 @@ def snapshot(session, me, peer=None):
     if session.status == State.PAIRED:
         # Reuse existing authorization polls to notice a remote WebRTC restart.
         data["generation"] = getattr(getattr(session, "negotiation", None), "generation", 1)
+    if session.status == State.APPROVAL_PENDING and (peer or me.role == Role.SENDER):
+        sender = me if me.role == Role.SENDER else peer
+        data["match"] = digest("compare", f"{session.pk}:{sender.pk}")[:6].upper()
     return data
 
 
@@ -112,14 +129,24 @@ def terminal(session, rejected=False):
 
 @transaction.atomic
 def perform(request, action, session_id, data):
+    if action == "nearby":
+        return reply({"devices": [entry for _, entry in discovery.available(request)][:16]})
     token = request.COOKIES.get(COOKIE, "")
     access = services.authorized(token, session_id) if TOKEN.fullmatch(token) else None
     if action in {"create", "join"}:
         if access and not access[0].closed_at:
             return conflict()
         if action == "create":
-            return issue(request, *services.create(data))
+            device, visible = data
+            created = services.create(device)
+            if visible:
+                discovery.publish(request, created[0])
+            return issue(request, *created)
         device, lookup = data
+        if "nearby" in lookup:
+            pk = next((pk for pk, entry in discovery.available(request)
+                       if entry["nearby"] == lookup["nearby"]), None)
+            lookup = {"pk": pk}
         joined = services.join(device, **lookup)
         if not joined:
             return error(404, "unavailable", "Invitation unavailable. Ask for a fresh code.")
@@ -135,6 +162,8 @@ def perform(request, action, session_id, data):
             return terminal(session, me.status == Presence.REJECTED)
         return error(410, "ended", "This pairing has ended.")
     if action in {"current", "status"}:
+        if session.status == State.WAITING and me.role == Role.RECEIVER:
+            discovery.refresh(request, session)
         services.heartbeat(session, me, peer)
         return reply(snapshot(session, me, peer))
     if action == "disconnect":
@@ -148,7 +177,10 @@ def perform(request, action, session_id, data):
         previous = session.pairing_code_digest
         services.close(session)
         device = {"device_name": me.device_name, "device_type": me.device_type}
-        return issue(request, *services.create(device, previous))
+        created = services.create(device, previous)
+        if discovery.refresh(request, session):
+            discovery.publish(request, created[0])
+        return issue(request, *created)
     if session.status != State.APPROVAL_PENDING or not peer or peer.pk != data:
         return conflict()
     if action == "reject":
@@ -172,7 +204,7 @@ def endpoint(request, action, session_id=None):
     if len(settings.PAIRING_SECRET_KEY) < 32 or settings.PAIRING_SECRET_KEY == settings.SECRET_KEY:
         return error(503, "configuration", "Pairing needs a dedicated server key.")
     try:
-        wait = retry_after(action, source) if action in {"create", "join", "regenerate"} else 0
+        wait = retry_after(action, source) if action in {"create", "join", "regenerate", "nearby"} else 0
         if wait:
             response = error(429, "limited", f"Too many attempts. Try again in {wait} seconds.")
             response["Retry-After"] = str(wait)
